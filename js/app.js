@@ -28,9 +28,12 @@ function setEval(el, sc, white) {
 }
 function labels(top, bot) { const t = $('[data-lab=top] .nm'), b = $('[data-lab=bot] .nm'); if (t) t.textContent = top || ''; if (b) b.textContent = bot || ''; }
 function clocks(top, bot, active) {
-  const t = $('[data-lab=top] .clk'), b = $('[data-lab=bot] .clk');
-  if (t) { t.textContent = top || ''; t.className = 'clk' + (top ? ' on' : '') + (active === 'top' ? ' run' : '') + (/^0:[0-1]\d/.test(top || '') ? ' low' : ''); }
-  if (b) { b.textContent = bot || ''; b.className = 'clk' + (bot ? ' on' : '') + (active === 'bot' ? ' run' : '') + (/^0:[0-1]\d/.test(bot || '') ? ' low' : ''); }
+  for (const [side, v] of [['top', top], ['bot', bot]]) {
+    const e = $(`[data-lab=${side}] .clk`); if (!e) continue;
+    const t = v || '', c = 'clk' + (v ? ' on' : '') + (active === side ? ' run' : '') + (/^0:[0-1]\d/.test(t) ? ' low' : '');
+    if (e.textContent !== t) e.textContent = t; // write only what changed
+    if (e.className !== c) e.className = c;
+  }
 }
 const fmtClock = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return s < 20 && ms < 20000 ? `0:${String(Math.floor(ms / 1000)).padStart(2, '0')}.${Math.floor(ms % 1000 / 100)}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const colName = c => c === 'w' ? 'WHITE' : 'BLACK';
@@ -38,7 +41,12 @@ function header() {
   const pr = P.profile(), st = P.stageOf(pr.rating);
   $('#hstage').textContent = `Stage ${st.n} · ${st.name}`; $('#hrating').textContent = pr.rating;
 }
+const noteMemo = new WeakMap(); // finished notes never change, so build their HTML once
 function noteHTML(n) {
+  if (!n.j) return buildNote(n);
+  let h = noteMemo.get(n.j); if (!h) noteMemo.set(n.j, h = buildNote(n)); return h;
+}
+function buildNote(n) {
   if (!n.j) return `<div class="note"><b>${esc(n.san)}</b> <span class="muted">analysing…</span></div>`;
   if (!n.j.cls) return `<div class="note"><b>${esc(n.san)}</b> <span class="muted">no engine result</span></div>`;
   const c = CLS[n.j.cls];
@@ -48,6 +56,7 @@ function noteHTML(n) {
 }
 async function analyseInto(list, idx, render) {
   const n = list[idx];
+  await new Promise(ok => setTimeout(ok, 450)); // let the move (or promotion) finish animating first
   try { n.j = await judgeMove(n.fenBefore, n.uci); } catch (e) { n.j = { cls: null }; }
   render();
 }
@@ -513,7 +522,10 @@ function viewPlay() {
     if (k.run === justMoved) { k[justMoved] -= now - k.ts; k[justMoved] += k.inc; }
     k.run = justMoved === 'w' ? 'b' : 'w'; k.ts = now;
   }
-  const timer = setInterval(() => { if (my !== inst) return clearInterval(timer); clockTick(); }, 100);
+  // Tenths are only shown under 20 s, so tick slowly until then (battery).
+  let timer = 0;
+  const loop = () => { if (my !== inst || !board.el.isConnected) return; clockTick(); const k = g.clock; timer = setTimeout(loop, !k || !k.run || g.over ? 1000 : k[k.run] - (Date.now() - k.ts) < 21000 ? 100 : 250); };
+  loop();
   // ---------- drawing ----------
   function draw(msg) {
     board.set(g.fen, { last: g.last, white: (g.me === 'w') !== !!g.flipped, interactive: !g.over && !g.thinking && turn(g.fen) === g.me, badge: g.badge, tints: baseTints(), sound: true });
@@ -541,7 +553,7 @@ function viewPlay() {
     const n = { san: `${new Chess(before).moveNumber()}${g.me === 'w' ? '.' : '…'} ${r.san}`, uci: r.uci, fenBefore: before, fenAfter: r.fen, side: g.me, ply: g.moves.length };
     g.notes.push(n);
     analyseInto(g.notes, g.notes.length - 1, () => { renderNotes(); if (n.j && n.j.cls && g.notes.includes(n) && my === inst) { g.badge = { sq: n.uci.slice(2, 4), cls: n.j.cls }; board.setOverlay({ badge: g.badge }); if (['brilliant', 'great'].includes(n.j.cls)) toast(`${badgeHTML(n.j.cls, false)} ${badgeName(n.j.cls)}!`); } if (g.over) summary(); });
-    if (!end()) { draw(); engineMove(); }
+    if (!end()) engineMove(); // draws the move itself
   }
   async function engineMove() {
     const t = ++tok; g.thinking = true; draw();
@@ -586,7 +598,7 @@ function viewPlay() {
   draw();
   if (!g.over && turn(g.fen) !== g.me) { if (g.clock && !g.clock.run) { g.clock.run = turn(g.fen); g.clock.ts = Date.now(); } engineMove(); }
   else { if (g.clock && !g.clock.run && started()) { g.clock.run = g.me; g.clock.ts = Date.now(); } computeGuide(); }
-  cleanup = () => { tok++; gseq++; clearInterval(timer); };
+  cleanup = () => { tok++; gseq++; clearTimeout(timer); };
 }
 
 // =====================================================================
@@ -620,7 +632,7 @@ function viewProgress() {
 // =====================================================================
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-const CACHE = 'chessmate-v5'; // keep in sync with sw.js
+const CACHE = 'chessmate-v6'; // keep in sync with sw.js
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/crown.svg', 'docs/qr.png', 'css/app.css', 'css/pieces.css', 'js/app.js', 'js/board.js', 'js/chess.js', 'js/store.js',
   'js/engine.js', 'js/util.js', 'js/book.js', 'js/game.js', 'js/puzzles.js', 'js/lessons.js', 'js/classics.js', 'engine/stockfish-19-lite-single.js', 'engine/stockfish-19-lite-single.wasm'];
 function openSheet() {

@@ -89,7 +89,7 @@ class Engine {
     this.cache.set(key, r);
     if (this.cache.size > 1500) this.cache.delete(this.cache.keys().next().value);
     clearTimeout(this._saveT);
-    this._saveT = setTimeout(() => set('evalcache', Object.fromEntries(this.cache)), 1500);
+    this._saveT = setTimeout(() => { const save = () => set('evalcache', Object.fromEntries(this.cache)); window.requestIdleCallback ? requestIdleCallback(save, { timeout: 5000 }) : save(); }, 1500);
   }
   cloud(fen, multipv) {
     if (!this.online() || Date.now() < this.cloudBlockedUntil) return Promise.resolve(null);

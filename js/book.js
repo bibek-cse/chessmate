@@ -48,13 +48,17 @@ export const LINES = [
   ["King's Indian Attack", 'Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d3 O-O Nbd2 c5 e4'],
 ];
 const key = fen => fen.split(' ').slice(0, 3).join(' ');
-let BOOK = null;
-function build() {
-  BOOK = new Map();
-  for (const [name, line] of LINES) {
-    const c = new Chess(); BOOK.set(key(c.fen()), BOOK.get(key(c.fen())) || 'Starting position');
-    for (const m of line.split(' ')) { try { c.move(m); } catch (e) { break; } if (!BOOK.has(key(c.fen()))) BOOK.set(key(c.fen()), name); }
-  }
+const BOOK = new Map();
+let done = 0; // lines already added
+function addLine() {
+  const [name, line] = LINES[done++], c = new Chess();
+  if (!BOOK.size) BOOK.set(key(c.fen()), 'Starting position');
+  for (const m of line.split(' ')) { try { c.move(m); } catch (e) { break; } const k = key(c.fen()); if (!BOOK.has(k)) BOOK.set(k, name); }
 }
+// Book lines never go below this many pieces, so middlegame and endgame positions skip the book completely.
+const MIN_PIECES = 26;
+const maybe = fen => fen.split(' ')[0].replace(/[^a-z]/gi, '').length >= MIN_PIECES;
+// Build the book one line at a time with pauses, so it never freezes an animation. Await before bookName() where possible.
+export async function bookReady(fen) { while (done < LINES.length && maybe(fen)) { addLine(); await new Promise(ok => setTimeout(ok, 0)); } }
 // Name of the opening if this position is in the book, else null.
-export function bookName(fen) { if (!BOOK) build(); return BOOK.get(key(fen)) || null; }
+export function bookName(fen) { if (!maybe(fen)) return null; while (done < LINES.length) addLine(); return BOOK.get(key(fen)) || null; }

@@ -1,7 +1,7 @@
 // Shared chess helpers: SAN lines, chess.com-style move classification, safety checks.
 import { Chess } from './chess.js';
 import { engine, winPct, fmtScore } from './engine.js';
-import { bookName } from './book.js';
+import { bookName, bookReady } from './book.js';
 export { winPct, fmtScore, bookName };
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,6 +66,7 @@ export function classify({ lossWp, isBest, book, sac, onlyMove, wpAfter, forced 
 // Evaluate one move with the engine: {cls, lossWp, before, after, best, bestSan, reply, replyLine, opening}
 export async function judgeMove(fenBefore, uci, opts = {}) {
   const side = turn(fenBefore), after = apply(fenBefore, uci); if (!after) return null;
+  await bookReady(after.fen);
   const opening = bookName(after.fen), book = !!opening && !!bookName(fenBefore);
   const legal = new Chess(fenBefore).moves().length;
   const b = await engine.analyse(fenBefore, { multipv: 2, depth: opts.depth });
