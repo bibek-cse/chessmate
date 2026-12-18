@@ -60,13 +60,28 @@ function viewPuzzles() {
   if (!pr.started) return welcome();
   const st = P.stageOf(pr.rating), pct = Math.min(100, Math.max(0, (pr.rating - st.min) / (st.max + 1 - st.min) * 100));
   const missed = get('missed', []).length;
-  main.innerHTML = `<section class="stagecard"><div><span class="kick">STAGE ${st.n} OF 6</span><h2>${st.name}</h2><div class="bar"><i style="width:${pct}%"></i></div>
-      <small>${pr.rating} · next stage at ${st.n < 6 ? st.max + 1 : 'GM level'} · puzzles aimed at ~${P.target()}</small></div><div class="big"><b>${pr.rating}</b><span>RATING</span></div></section>
-    <div class="chips"><button class="chip ${o.src === 'lichess' && o.mode !== 'missed' ? 'on' : ''}" data-src="lichess">Lichess</button><button class="chip ${o.src === 'chesscom' && o.mode !== 'missed' ? 'on' : ''}" data-src="chesscom">Chess.com</button>
-      <button class="chip ${o.mode === 'missed' ? 'on' : ''}" id="missed">Missed ${missed}</button>
-      <select id="angle" ${o.src === 'chesscom' ? 'disabled' : ''}>${P.ANGLES.map(([k, v]) => `<option value="${k}" ${o.angle === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-    <div class="split"><div class="left">${stageHTML()}</div>
-      <div class="side"><div id="src"></div><p id="st" class="st"></p><div class="row" id="acts"></div><div id="notes"></div><div id="lesson"></div><p class="net" id="net"></p></div></div>`;
+  document.body.classList.add('pfull');
+  main.innerHTML = `<section class="pz"><div class="pb">${stageHTML()}</div>
+      <div class="pinfo"><p id="st" class="st" aria-live="polite"></p><div id="last"></div></div>
+      <div class="pacts" id="acts"></div></section>
+    <div id="more" hidden><div class="sh" role="dialog" aria-label="More options"><div class="row sp"><h2>More</h2><button class="x" id="mclose" aria-label="Close">✕</button></div>
+      <div class="row" id="macts"></div>
+      <div id="notes"></div><div id="lesson"></div><div id="src"></div>
+      <h3>Choose puzzles</h3>
+      <div class="chips"><button class="chip ${o.src === 'lichess' && o.mode !== 'missed' ? 'on' : ''}" data-src="lichess">Lichess</button><button class="chip ${o.src === 'chesscom' && o.mode !== 'missed' ? 'on' : ''}" data-src="chesscom">Chess.com</button>
+        <button class="chip ${o.mode === 'missed' ? 'on' : ''}" id="missed">Missed ${missed}</button>
+        <select id="angle" aria-label="Theme" ${o.src === 'chesscom' ? 'disabled' : ''}>${P.ANGLES.map(([k, v]) => `<option value="${k}" ${o.angle === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <section class="stagecard"><div><span class="kick">STAGE ${st.n} OF 6</span><h2>${st.name}</h2><div class="bar"><i style="width:${pct}%"></i></div>
+        <small>${pr.rating} · next stage at ${st.n < 6 ? st.max + 1 : 'GM level'} · puzzles aimed at ~${P.target()}</small></div><div class="big"><b>${pr.rating}</b><span>RATING</span></div></section>
+      <h3>Go to</h3><div class="row"><a class="btn" href="#learn">♝ Learn</a><a class="btn" href="#masters">♛ Masters</a><a class="btn" href="#progress">♚ Progress</a><button class="btn" id="mset">⚙ Settings</button>${document.fullscreenEnabled ? '<button class="btn" id="mfull">⛶ Hide browser bars</button>' : ''}</div>
+      <p class="net" id="net"></p></div></div>`;
+  const more = $('#more'), openMore = () => { more.hidden = false; $('.sh', more).scrollTop = 0; }, closeMore = () => { more.hidden = true; };
+  more.onclick = e => { if (e.target === more) closeMore(); };
+  $('#mclose').onclick = closeMore;
+  $('#mset').onclick = () => { closeMore(); openSheet(); };
+  const mf = $('#mfull');
+  if (mf) { if (document.fullscreenElement) mf.textContent = '⛶ Show browser bars'; mf.onclick = async () => { closeMore(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (e) { } mf.textContent = document.fullscreenElement ? '⛶ Show browser bars' : '⛶ Hide browser bars'; }; }
+  $('#acts').innerHTML = '<button class="btn green" disabled>Hint</button><button class="btn" disabled>Play Stockfish</button><button class="btn" id="morebtn">More</button>'; $('#morebtn').onclick = openMore;
   $$('[data-src]').forEach(b => b.onclick = () => { S.pzo = { ...S.pzo, src: b.dataset.src, mode: 'new' }; set('pzo', S.pzo); S.pz = null; viewPuzzles(); });
   $('#missed').onclick = () => { S.pzo = { ...S.pzo, mode: S.pzo.mode === 'missed' ? 'new' : 'missed' }; set('pzo', S.pzo); S.pz = null; viewPuzzles(); };
   $('#angle').onchange = e => { S.pzo = { ...S.pzo, angle: e.target.value, mode: 'new' }; set('pzo', S.pzo); S.pz = null; viewPuzzles(); };
@@ -96,25 +111,25 @@ function viewPuzzles() {
         <div class="row">${p.clip && p.clip.length ? '<button class="btn sm" id="clip">▶ Watch how it happened</button>' : ''}<a class="btn sm ghost" href="https://lichess.org/${esc(g.id)}/${g.ply % 2 ? 'white' : 'black'}#${g.ply}" target="_blank" rel="noopener">Open game ↗</a></div></div>`;
     } else if (p.src === 'chesscom') h = `<div class="card src"><span class="kick">CHESS.COM PUZZLE</span><p><b>${esc(p.title || 'Puzzle')}</b><br><small>${esc(p.date || '')} · unrated</small></p><a class="btn sm ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open on Chess.com ↗</a></div>`;
     $('#src').innerHTML = h;
-    const c = $('#clip'); if (c) c.onclick = clip;
+    const c = $('#clip'); if (c) c.onclick = () => { closeMore(); clip(); };
   }
   function draw(msg, cls) {
     if (!t) return;
     const last = t.last || null;
     board.set(t.fen, { last, white: t.me === 'w', interactive: !t.done && !t.busy, arrows: t.arrows || [], marks: t.marks || {}, badge: t.badge, sound: true });
     labels(`${t.p.src === 'chesscom' ? 'PUZZLE' : 'OPPONENT'} · ${colName(t.me === 'w' ? 'b' : 'w')}`, `YOU · ${colName(t.me)}`);
-    status(msg || (t.done ? (t.failed ? 'Done. This one goes to your Missed list.' : 'Solved! ✓') : `Find the best move for <b>${t.me === 'w' ? 'White' : 'Black'}</b>${t.p.rating ? ` · puzzle ${t.p.rating}` : ''}`), cls || (t.done && !t.failed ? 'good' : ''));
-    $('#acts').innerHTML = t.done
-      ? '<button class="btn green" id="next">Next puzzle</button><button class="btn" id="play">Play it out vs Stockfish</button>'
-      : '<button class="btn ghost" id="hint">Hint</button><button class="btn ghost" id="sol">Solution</button><button class="btn ghost" id="skip">Skip</button>';
+    status(msg || (t.done ? (t.failed ? 'Done. This one goes to your Missed list.' : 'Solved! ✓') + (t.delta ? ` Rating ${t.delta > 0 ? '+' : ''}${t.delta}` : '') : `Find the best move for <b>${t.me === 'w' ? 'White' : 'Black'}</b>${t.p.rating ? ` · puzzle ${t.p.rating}` : ''}`), cls || (t.done && !t.failed ? 'good' : ''));
+    $('#acts').innerHTML = (t.done ? '<button class="btn green" id="next">Next puzzle</button>' : '<button class="btn green" id="hint">Hint</button>') +
+      `<button class="btn" id="play" ${t.start ? '' : 'disabled'}>Play Stockfish</button><button class="btn" id="morebtn">More</button>`;
+    $('#macts').innerHTML = t.done ? '' : '<button class="btn" id="sol">Show solution</button><button class="btn" id="skip">Skip puzzle</button>';
     const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
-    on('next', () => { S.pz = null; viewPuzzles(); }); on('hint', hint); on('sol', solution);
+    on('next', () => { S.pz = null; viewPuzzles(); }); on('hint', hint); on('sol', () => { closeMore(); solution(); }); on('morebtn', openMore);
     on('skip', () => { rec(false); S.pz = null; viewPuzzles(); });
-    on('play', () => { S.pl = newPlay(t.start, t.me, 'puzzle ' + (t.p.rating || '')); location.hash = 'play'; });
+    on('play', () => { if (!t.done) t.rated = false; S.pl = newPlay(t.start, t.me, 'puzzle ' + (t.p.rating || '')); location.hash = 'play'; });
     renderNotes();
     if (t.done) lessonPanel();
   }
-  function renderNotes() { if (my !== inst) return; $('#notes').innerHTML = t.notes.length ? `<h3>Your moves, checked by the engine</h3>${t.notes.map(noteHTML).join('')}` : ''; }
+  function renderNotes() { if (my !== inst || S.pz !== t) return; $('#last').innerHTML = t.notes.length ? noteHTML(t.notes[t.notes.length - 1]) : ''; $('#notes').innerHTML = t.notes.length ? `<h3>Your moves, checked by the engine</h3>${t.notes.map(noteHTML).join('')}` : ''; }
   function rec(ok) {
     if (t.recorded) return; t.recorded = true;
     const r = P.record(t.p, ok, t.rated && t.hint < 2); t.delta = r.delta; header(); const sb = $('.stagecard .big b'); if (sb) sb.textContent = P.profile().rating;
@@ -131,7 +146,7 @@ function viewPuzzles() {
       t.failed = true; rec(false);
       board.set(r.fen, { last: r, white: t.me === 'w', interactive: false });
       status(`${esc(r.san)} is not it.`, 'bad');
-      setTimeout(() => { if (S.pz === t) draw(`${esc(r.san)} is not it. Read the engine note below, then try again.`, 'bad'); }, 800);
+      setTimeout(() => { if (S.pz === t) draw(`${esc(r.san)} is not it. Try again.`, 'bad'); }, 800);
       return;
     }
     t.fen = r.fen; t.last = r; t.step++; t.arrows = []; t.marks = {};
@@ -183,7 +198,7 @@ function viewPuzzles() {
       return `<button class="opt ${isSol ? 'sol' : ''}" data-i="${i}"><span class="ev">${fmtScore(l)}</span><span>${esc(numbered(fen0, sans))}</span>${isSol ? '<em>solution</em>' : ''}</button>`; }).join('') +
       `<p class="src">${r.source === 'cloud' ? 'Lichess cloud analysis' : 'Stockfish on your phone'} · depth ${r.depth}. Tap a line to see it on the board.</p>`;
     setEval(ebar, r.lines[0], t.me === 'w');
-    $$('.opt', o).forEach(b => b.onclick = () => showLine(fen0, r.lines[+b.dataset.i].pv));
+    $$('.opt', o).forEach(b => b.onclick = () => { closeMore(); showLine(fen0, r.lines[+b.dataset.i].pv); });
   }
   function showLine(fen0, pv) {
     let f = fen0, i = 0; t.busy = true;
@@ -194,7 +209,7 @@ function viewPuzzles() {
   if (!t) t = start();
   if (!t) { net(); return; }
   if (!t.t0) t.t0 = Date.now();
-  const timer = setInterval(() => { if (my !== inst) return clearInterval(timer); const ms = (t.t1 || Date.now()) - t.t0; clocks('', '⏱ ' + fmtClock(ms).replace(/\.\d$/, ''), t.done ? '' : 'bot'); }, 500);
+  const timer = setInterval(() => { if (my !== inst || S.pz !== t) return clearInterval(timer); const ms = (t.t1 || Date.now()) - t.t0; clocks('', '⏱ ' + fmtClock(ms).replace(/\.\d$/, ''), t.done ? '' : 'bot'); }, 500);
   srcCard(); net();
   if (t.step === 0 && !t.p.noSetup && !t.started) {
     t.started = true; board.set(t.p.fen, { white: t.me === 'w', interactive: false });
@@ -605,7 +620,7 @@ function viewProgress() {
 // =====================================================================
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-const CACHE = 'chessmate-v4'; // keep in sync with sw.js
+const CACHE = 'chessmate-v5'; // keep in sync with sw.js
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/crown.svg', 'docs/qr.png', 'css/app.css', 'css/pieces.css', 'js/app.js', 'js/board.js', 'js/chess.js', 'js/store.js',
   'js/engine.js', 'js/util.js', 'js/book.js', 'js/game.js', 'js/puzzles.js', 'js/lessons.js', 'js/classics.js', 'engine/stockfish-19-lite-single.js', 'engine/stockfish-19-lite-single.wasm'];
 function openSheet() {
@@ -640,7 +655,7 @@ const VIEWS = { puzzles: viewPuzzles, learn: viewLearn, lesson: viewLesson, mast
 const TAB = { lesson: 'learn', game: 'masters', play: 'puzzles' };
 function route() {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
-  inst++;
+  inst++; document.body.classList.remove('pfull');
   const v = (location.hash || '#puzzles').slice(1), f = VIEWS[v] || viewPuzzles, tab = TAB[v] || (VIEWS[v] ? v : 'puzzles');
   $$('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + tab));
   try { f(); } catch (e) { console.error(e); main.innerHTML = `<section class="card"><h2>Something went wrong</h2><p class="muted">${esc(e.message)}</p></section>`; }
