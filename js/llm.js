@@ -55,7 +55,7 @@ export function load() {
       };
     }
     put({ state: 'ready', pct: 1 }); return true;
-  })().catch(async e => { await unload(); put({ state: 'error', err: /fetch|network/i.test(String(e && e.message)) ? 'the model could not be downloaded. Check your connection and try again.' : String(e && e.message || e).slice(0, 160) }); return false; }).finally(() => { loading = null; });
+  })().catch(async e => { await unload(); const m = String((e && e.message) || e); put({ state: 'error', err: /fetch|network/i.test(m) ? 'the model could not be downloaded. Check your connection and try again.' : m.slice(0, 160) }); return false; }).finally(() => { loading = null; });
   return loading;
 }
 // Free the GPU memory (the downloaded model stays on the device).

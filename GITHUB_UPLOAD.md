@@ -1,4 +1,4 @@
-# Put ChessMate on GitHub Pages (free)
+# Put TactiKing on GitHub Pages (free)
 
 You get a link like `https://bibek-cse.github.io/chessmate/` that works on any phone and installs as an app.
 
@@ -35,7 +35,7 @@ unzip chessmate.zip
 cd chessmate
 git init
 git add .
-git commit -m "ChessMate"
+git commit -m "TactiKing"
 git branch -M main
 git remote add origin https://github.com/<your-username>/chessmate.git
 git push -u origin main
@@ -46,14 +46,13 @@ Then do step 6 above (Settings → Pages → main / root).
 ## On your phone
 
 1. Open your Pages link in Chrome (Android) or Safari (iPhone) while online. Pick your starting stage. The app then downloads about 12 puzzles at your level in the background.
-2. Tap ⚙ → **Install app on this phone**. On iPhone, use Share → **Add to Home Screen**.
-3. Optional: tap ⚙ → **Save app + 30 puzzles for offline** before going offline. Lessons and classic games always work offline.
+2. Open Settings → **Install TactiKing**. On iPhone, use Share → **Add to Home Screen**.
+3. Optional: open Settings → **Download 30 new puzzles** before going offline. Lessons and classic games always work offline.
 
 ## Updating the app later
 
 1. Edit or replace files in the repo (Add file → Upload files, or `git push`).
-2. Open `sw.js` and change the version line, for example `const V = 'chessmate-v7';` → `'chessmate-v8'`.
-   Make the same change in `js/app.js` at `const CACHE = 'chessmate-v7';`.
+2. Open `js/version.js` and raise the version, for example `v: '2.0.0'` to `v: '2.0.1'`. If you added a file, add it to the list there too.
    This makes every installed phone fetch the new version.
 3. On the phone, open the app online once, then close it fully and reopen it.
 
@@ -70,4 +69,4 @@ Then do step 6 above (Settings → Pages → main / root).
 ## Licences (keep these files)
 
 - `engine/STOCKFISH-LICENSE-GPL3.txt`: Stockfish is GPLv3. Since your repo is public, the source is already available. Also keep the link to https://github.com/official-stockfish/Stockfish in the README.
-- The piece images (cburnett, CC BY-SA 3.0), chess.js (BSD-2) and the Lichess puzzles (CC0) are credited in the app footer and the README.
+- The piece images (cburnett, CC BY-SA 3.0), chess.js (BSD-2) and the Lichess puzzles (CC0) are credited in Settings → About and the README.

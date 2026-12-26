@@ -1,24 +1,22 @@
 <div align="center">
 
-<img src="icons/crown.svg" width="84" alt="ChessMate crown logo">
+<img src="icons/crown.svg" width="92" alt="TactiKing crown logo">
 
-# ChessMate
+# TactiKing
 
-**A personal chess coach on your phone: it finds what holds you back, picks hard combinations for your level, and gives you openings, middlegames and endgames to play. 500 to 3200+.**
+**AI chess puzzles that fit you.** The coach finds your weak spots and picks every next puzzle and game, from 500 to 3000+.
 
-[![Open the app](https://img.shields.io/badge/▶%20OPEN%20THE%20APP-81B64C?style=for-the-badge&labelColor=302E2B)](https://bibek-cse.github.io/chessmate/)
-[![Install](https://img.shields.io/badge/INSTALL%20ON%20PHONE-EEEED2?style=for-the-badge&labelColor=302E2B)](#-install-in-30-seconds)
+[![Open the app](https://img.shields.io/badge/OPEN%20THE%20APP-F0BE4E?style=for-the-badge&labelColor=202A3B)](https://bibek-cse.github.io/chessmate/)
 
-![Free](https://img.shields.io/badge/free-forever-81B64C?style=flat-square&labelColor=302E2B)
-![Offline](https://img.shields.io/badge/works-offline-769656?style=flat-square&labelColor=302E2B)
-![Engine](https://img.shields.io/badge/engine-Stockfish%2019-EEEED2?style=flat-square&labelColor=302E2B)
-![Sources](https://img.shields.io/badge/puzzles-Lichess%20%2B%20Chess.com-EEEED2?style=flat-square&labelColor=302E2B)
-![Levels](https://img.shields.io/badge/levels-500%20→%203200%2B-81B64C?style=flat-square&labelColor=302E2B)
+![Free](https://img.shields.io/badge/free-no%20ads-F0BE4E?style=flat-square&labelColor=202A3B)
+![Offline](https://img.shields.io/badge/works-offline-7088AB?style=flat-square&labelColor=202A3B)
+![Engine](https://img.shields.io/badge/engine-Stockfish%2019-7088AB?style=flat-square&labelColor=202A3B)
+![Private](https://img.shields.io/badge/account-not%20needed-7088AB?style=flat-square&labelColor=202A3B)
 
 </div>
 
 <table align="center"><tr>
-<td align="center"><img src="docs/screen-home.png" width="230" alt="Coach home with today's training"><br><sub><b>Puzzles</b>: your coach plans the session</sub></td>
+<td align="center"><img src="docs/screen-home.png" width="230" alt="Home with the next puzzle on the board"><br><sub><b>Puzzles</b>: the next one, picked for you</sub></td>
 <td align="center"><img src="docs/screen-puzzle.png" width="230" alt="Puzzle with the coach's explanation"><br><sub>Every miss is <b>explained</b> from engine facts</sub></td>
 <td align="center"><img src="docs/screen-play.png" width="230" alt="Play: opening, middlegame, endgame"><br><sub><b>Play</b>: opening, middlegame, endgame</sub></td>
 </tr></table>
@@ -67,7 +65,7 @@ Small models invent chess moves, so the app shows AI text **only if every move i
 
 | | |
 |---|---|
-| ♞ **Puzzles** | Your coach's training session, puzzles at your level by difficulty and theme, missed puzzles, your skill map and your progress. |
+| ♞ **Puzzles** | The next puzzle for your level, by difficulty and theme, your coach's training session, and missed puzzles. Tap your rating for your skills and progress. |
 | ⚔ **Play** | **Opening:** 45 main lines, as White or Black. **Middlegame:** real positions near your rating, by type (attack, defend, equal, win a won game). **Endgame:** pawns, rooks, bishops, knights, queens. The app recommends the part you play least accurately. The opponent has its own strength in each part and gets stronger when you win. Lessons and master games are here too. |
 
 ## 📈 The stage ladder
@@ -88,8 +86,8 @@ Your rating moves after every rated puzzle, so you climb or drop stages automati
 | Android (Chrome) | iPhone / iPad (Safari) | Desktop |
 |---|---|---|
 | Scan the QR code | Scan the QR code | Open the link |
-| ⚙ → **Install app on this phone** | Share → **Add to Home Screen** | Install icon in the address bar |
-| ⚙ → **Save app + 30 puzzles for offline** | Same | Same |
+| Settings → **Install TactiKing** | Share → **Add to Home Screen** | Install icon in the address bar |
+| Works offline after the first visit | Same | Same |
 
 ## 🔌 Online + offline
 
@@ -97,7 +95,7 @@ Your rating moves after every rated puzzle, so you climb or drop stages automati
 |---|---|
 | The coach, 7,415 built-in puzzles, all three Play parts, lessons, classic games, the phone AI once downloaded, Stockfish on your phone, your progress | New puzzles, elite events, Chess.com GM games, Lichess cloud analysis |
 
-By default, analysis asks the **Lichess cloud** first (it costs your phone almost nothing). If the position isn't in the cloud, Stockfish runs **on the phone** instead. You can choose *Auto / Cloud / Phone* in ⚙.
+By default, analysis asks the **Lichess cloud** first (it costs your phone almost nothing). If the position isn't in the cloud, Stockfish runs **on the phone** instead. You can choose *Auto / Cloud / Phone* in Settings.
 
 ## 🛠 Run or host it yourself
 
@@ -107,7 +105,7 @@ cd chessmate
 python3 -m http.server 8080        # open http://localhost:8080
 ```
 
-No build step and no framework. To host it free, see **[GITHUB_UPLOAD.md](GITHUB_UPLOAD.md)**.
+No build step and no framework. Run the checks with `node --test tests/*.test.mjs`. To host it free, see **[GITHUB_UPLOAD.md](GITHUB_UPLOAD.md)**.
 
 <details><summary><b>Files</b></summary>
 
@@ -126,7 +124,10 @@ No build step and no framework. To host it free, see **[GITHUB_UPLOAD.md](GITHUB
 | `js/book.js` | Offline opening book (45 main lines) for 📖 book moves |
 | `js/board.js`, `js/chess.js` | Animated touch board: drag, badges, guide colours; chess rules |
 | `engine/` | Stockfish 19 lite (WebAssembly) |
+| `js/version.js` | App version and the offline file list (change the version on every update) |
 | `sw.js`, `manifest.webmanifest` | Offline cache, install |
+| `css/app.css`, `js/icons.js`, `fonts/` | Look: colours, icons, Bricolage Grotesque and Instrument Sans (OFL) |
+| `tests/` | Automatic checks |
 
 </details>
 
@@ -136,7 +137,7 @@ No build step and no framework. To host it free, see **[GITHUB_UPLOAD.md](GITHUB
 - Chess.com puzzles have no rating, so they are unrated practice.
 - Lichess allows one request at a time. If it says "slow down", the app waits a minute.
 - Stockfish runs in its *lite* build so phones stay cool. It is still far stronger than any human.
-- Progress is stored only on your device. There are no accounts and no tracking.
+- Progress is stored only on your device. There are no accounts and no tracking. Use Settings → **Back up** before you change phones.
 
 </details>
 

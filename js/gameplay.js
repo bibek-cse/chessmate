@@ -7,9 +7,9 @@ import * as Coach from './coach.js';
 import * as P from './puzzles.js';
 
 export const PHASES = {
-  opening: { name: 'Opening', icon: '♙', one: 'an opening', blurb: 'Start from a main line and play on. Book moves get the 📖 icon.', lessons: ['opening'] },
-  middle: { name: 'Middlegame', icon: '♞', one: 'a middlegame', blurb: 'Positions from real games at your level. Most hide one critical moment, and nobody tells you when it is.', lessons: ['tactics', 'strategy'] },
-  end: { name: 'Endgame', icon: '♚', one: 'an endgame', blurb: 'Few pieces, exact moves. Bring the point home or hold the draw.', lessons: ['endgame'] },
+  opening: { name: 'Opening', icon: 'wp', one: 'an opening', blurb: 'Start from a main line and play on. Known moves are marked as book moves.', lessons: ['opening'] },
+  middle: { name: 'Middlegame', icon: 'wn', one: 'a middlegame', blurb: 'Positions from real games at your level. Most hide one critical moment, and nobody tells you when it is.', lessons: ['tactics', 'strategy'] },
+  end: { name: 'Endgame', icon: 'wk', one: 'an endgame', blurb: 'Few pieces, exact moves. Bring the point home or hold the draw.', lessons: ['endgame'] },
 };
 export const KINDS = {
   opening: [['any', 'Coach picks'], ['e4 e5', '1.e4 e5'], ['sicilian', 'Sicilian'], ['e4 other', 'Other vs 1.e4'], ['d4 d5', '1.d4 d5'], ['d4 other', 'Indian & others'], ['flank', 'English & Réti']],

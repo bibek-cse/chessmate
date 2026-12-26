@@ -26,7 +26,7 @@ function beep(capture) {
   } catch (e) { }
 }
 export function setSound(on) { try { localStorage.setItem('cm_sound', on ? '1' : '0'); } catch (e) { } }
-const soundOn = () => { try { return localStorage.getItem('cm_sound') !== '0'; } catch (e) { return true; } };
+export const soundOn = () => { try { return localStorage.getItem('cm_sound') !== '0'; } catch (e) { return true; } };
 
 export class Board {
   constructor(el, opts = {}) {
