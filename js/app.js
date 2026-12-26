@@ -17,7 +17,7 @@ import * as AI from './llm.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main');
-const S = { pzo: Object.assign({ src: 'lichess', angle: '', mode: 'new', hard: 'hard' }, get('pzo', {})), ph: Object.assign({ phase: '', kind: 'any', opp: 'fair', me: '' }, get('pho', {})), pz: null, lesson: null, vg: null, pl: null };
+const S = { pzo: Object.assign({ src: 'lichess', angle: '', mode: 'new', hard: 'hard' }, get('pzo', {}), get('pzo', {}).mode === 'coach' ? { mode: 'new' } : {}), ph: Object.assign({ phase: '', kind: 'any', opp: 'fair', me: '' }, get('pho', {})), pz: null, lesson: null, vg: null, pl: null };
 let cleanup = null, inst = 0;
 const settings = () => Object.assign({ engineMode: 'auto', depth: 14, gameDepth: 12, think: 1500 }, get('settings', {}));
 window.__cm = S;
@@ -74,72 +74,35 @@ async function analyseInto(list, idx, render) {
 // PUZZLES: home (coach, puzzles at your level) and the full-screen solver
 // =====================================================================
 const GOALS = { fair: ['Comfortable', .75], hard: ['Hard', .55], max: ['Very hard', .35] }; // target chance that you solve it
-// The next puzzle for the current mode: {p, q: predicted chance, step}
+// The next puzzle for the current mode: {p, q: predicted chance, kind, why}
 function nextPuzzle() {
   const o = S.pzo;
-  if (o.mode === 'coach') { const st = Coach.current(); return st && st.p ? { p: st.p, q: st.q, step: st } : null; }
   if (o.mode === 'missed' || o.src === 'chesscom') { const p = P.pick(o); return p ? { p } : null; }
   const n = upNext(); S.next = null; return n;
 }
 // The free puzzle that comes next. Home shows it on the board, and the solver opens exactly that one.
 function upNext() {
   const o = S.pzo, r = P.profile().rating, key = [o.hard, o.angle, r].join('|'); if (S.next && S.next.key === key) return S.next;
-  const c = Coach.choose({ ...Coach.state(), session: null }, { kind: o.angle ? 'angle' : o.hard === 'fair' ? 'free' : 'combo', goal: (GOALS[o.hard] || GOALS.hard)[1], angle: o.angle }, r);
-  return S.next = c ? { p: c.p, q: c.q, key } : null;
-}
-// Open whatever the coach wants next: a puzzle, a lesson or a position to play.
-async function coachGo() {
-  if (!Coach.packSize()) await Coach.load().catch(() => { });
-  const st = Coach.current(); S.pz = null;
-  if (!st) { if (S.pzo.mode === 'coach') setPzo({ mode: 'new' }); return nav('puzzles'); }
-  if (st.kind === 'lesson') { S.lesson = st.lesson; return nav('lesson'); }
-  if (st.kind === 'spar') { if (!(S.pl && S.pl.spar && S.pl.start === st.g.fen && !S.pl.over)) playPosition(st.g, true); return nav('board'); }
-  setPzo({ mode: 'coach' }); nav('solve');
-}
-async function coachStart(long, btn) {
-  await Coach.load().catch(() => { }); let o = { long };
-  if (AI.pref().on && AI.ready()) { // the phone AI may choose the focus, but only among the four skills the model ranks weakest
-    if (btn) { btn.disabled = true; btn.textContent = 'Phone AI is planning…'; }
-    const top = Coach.needs().slice(0, 4), schema = { type: 'object', properties: { focus: { type: 'string', enum: top.map(x => x.k) }, level: { type: 'integer', enum: [-1, 0, 1] } }, required: ['focus', 'level'], additionalProperties: false };
-    try {
-      const r = await Promise.race([AI.ask('You plan a chess training session. Pick one focus skill and a level: -1 easier, 0 normal, 1 harder. Reply with JSON.', `Player rating ${P.profile().rating}. Last results: ${get('attempts', []).slice(-8).map(a => a.ok ? 'solved' : 'missed').join(', ') || 'none yet'}.\nSkills (points against the player's rating, attempts):\n${top.map(x => `${x.k} = ${Coach.sname(x.k)}: ${x.d}, ${x.n}`).join('\n')}`, { schema, max: 60, timeout: 15000 }), new Promise((_, no) => setTimeout(no, 20000))]);
-      const j = JSON.parse(Coach.clean(r)); if (top.some(x => x.k === j.focus)) o = { long, focus: j.focus, level: Math.sign(+j.level || 0), by: 'ai' };
-    } catch (e) { }
-  }
-  Coach.start(o); coachGo();
+  const c = Coach.next((GOALS[o.hard] || GOALS.hard)[1], o.angle, r); return S.next = c ? { ...c, key } : null;
 }
 const skillRows = (list, rating) => list.map(x => `<button class="srow" data-k="${x.k}" aria-label="Train ${Coach.sname(x.k)}"><span>${Coach.sname(x.k)}</span>${x.n < 3 ? '<em>not measured yet</em>' : `<div class="bar"><i class="${x.d < -25 ? 'low' : ''}" style="width:${Math.max(6, Math.min(100, 50 + x.d / 4))}%"></i></div><b>${Math.max(400, rating + x.d)}</b>`}</button>`).join('');
 function viewHome() {
-  const pr = P.profile(); if (!pr.started) return welcome();
-  const cs = Coach.session(), on = cs && !cs.over, o = S.pzo, my = inst, need = Coach.needs(), f = need[0], due = Coach.dueCount(), missed = get('missed', []).length, log = Coach.state().log;
-  const open = S.pz && !S.pz.done && o.mode === 'new' && S.pz.start ? S.pz : null, label = q => `${Coach.KIND[q.kind][1]}${q.kind === 'focus' || q.kind === 'lesson' ? `: ${Coach.sname(q.skill)}` : q.kind === 'spar' ? `: ${Pos.PHASES[q.phase].name}` : ''}`, cls = (q, i) => q.res || (i === cs.i ? 'now' : '');
-  main.innerHTML = `<div class="home"><section class="hero-l"><button class="next" id="next" aria-label="Open this puzzle"><div class="bd"></div></button>
+  if (!P.profile().started) return welcome();
+  const o = S.pzo, missed = get('missed', []).length, open = S.pz && !S.pz.done && o.mode === 'new' && S.pz.start ? S.pz : null;
+  main.innerHTML = `<section class="home"><button class="next" id="next" aria-label="Open this puzzle"><div class="bd"></div></button>
       <p class="nextcap"><b id="who">Loading puzzles…</b><span id="odds"></span></p>
       <div class="seg" id="hard" role="group" aria-label="Difficulty">${Object.entries(GOALS).map(([k, [n]]) => `<button data-v="${k}" class="${o.hard === k ? 'on' : ''}" aria-pressed="${o.hard === k}">${n}</button>`).join('')}</div>
-      <button class="btn green" id="free">${open ? 'Continue this puzzle' : 'Solve this puzzle'}</button>
-      <div class="row"><select id="theme" aria-label="Theme">${P.ANGLES.map(([k, v]) => `<option value="${k}" ${o.angle === k ? 'selected' : ''}>${v}</option>`).join('')}</select>${missed ? `<button class="btn" id="retry">Retry ${missed} missed</button>` : ''}</div></section>
-    <section class="card coach">${on ? `<h2>Training: ${Coach.sname(cs.focus)}</h2><p class="muted small">Step ${Math.min(cs.i + 1, cs.steps.length)} of ${cs.steps.length}. Next: ${label(cs.steps[Math.min(cs.i, cs.steps.length - 1)]).toLowerCase()}</p>
-        <div class="steps" aria-hidden="true">${cs.steps.map((q, i) => `<i class="${cls(q, i)}"></i>`).join('')}</div>
-        <div class="row"><button class="btn grow" id="go">Continue training</button><button class="btn ghost" id="quit">End</button></div>
-        <details><summary>See the plan</summary><ul class="plan">${cs.steps.map((q, i) => `<li class="${cls(q, i)}"><i></i>${label(q)}</li>`).join('')}</ul></details>`
-      : `<h2>Train with your coach</h2><p>${f.n < 3 ? `Today: ${Coach.sname(f.k).toLowerCase()}. I will adjust as you play.` : f.d < 0 ? `Today: ${Coach.sname(f.k).toLowerCase()}. You play them about ${-f.d} points below your rating.` : 'No clear weak spot right now, so we push the level up.'}${due ? ` ${due} old mistake${due > 1 ? 's are' : ' is'} ready to try again.` : ''}</p>
-        ${cs && cs.sum && cs.sum.n ? `<p class="sum">Last session: ${cs.sum.ok} of ${cs.sum.n} solved without help, rating ${cs.sum.rating >= 0 ? '+' : ''}${cs.sum.rating}.</p>` : ''}
-        <div class="row"><button class="btn grow" id="full">Start training</button><button class="btn ghost" id="quick">5 quick puzzles</button></div>`}
-      ${log.length ? `<details><summary>What the coach decided</summary><ul class="clog">${log.slice(0, 6).map(l => `<li>${esc(l.msg)}</li>`).join('')}</ul></details>` : ''}</section></div>`;
-  const board = new Board($('.next .bd'), {}), on1 = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; };
-  const show = () => {
-    const n = open ? { p: open.p, q: open.q } : upNext();
-    if (!n) { board.set(new Chess().fen(), { interactive: false }); if (Coach.packSize()) { $('#who').textContent = 'No new puzzle for this theme'; $('#odds').textContent = 'Pick another theme'; } $('#free').disabled = true; return; }
-    const r = apply(n.p.fen, n.p.moves[0]), w = turn(r.fen) === 'w'; $('#free').disabled = false;
-    board.set(open ? open.fen : r.fen, { last: open ? open.last : r, white: w, interactive: false, animate: false });
-    $('#who').textContent = `${w ? 'White' : 'Black'} to move`; $('#odds').textContent = n.q ? `You solve about ${Math.round(n.q * 100)}% like this` : '';
-  };
-  show();
+      <button class="btn green" id="free">${open ? 'Continue' : 'Solve'}</button>
+      <div class="row even"><select id="theme" aria-label="Theme">${P.ANGLES.map(([k, v]) => `<option value="${k}" ${o.angle === k ? 'selected' : ''}>${v}</option>`).join('')}</select>${missed ? `<button class="btn" id="retry">Missed (${missed})</button>` : ''}</div></section>`;
+  const board = new Board($('.next .bd'), {}), on1 = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; }, n = open || upNext();
+  if (!n) { board.set(new Chess().fen(), { interactive: false }); if (Coach.packSize()) { $('#who').textContent = 'No new puzzle for this theme'; $('#odds').textContent = 'Pick another theme'; } $('#free').disabled = true; }
+  else {
+    const r = open ? { ...open.last, fen: open.fen } : n.p.noSetup ? { fen: n.p.fen } : apply(n.p.fen, n.p.moves[0]), w = open ? open.me === 'w' : turn(r.fen) === 'w';
+    board.set(r.fen, { last: r.from ? r : null, white: w, interactive: false, animate: false });
+    $('#who').textContent = `${w ? 'White' : 'Black'} to move`; $('#odds').textContent = n.q ? `You solve about ${Math.round(n.q * 100)}% like this` : n.kind === 'review' ? 'One you missed before' : '';
+  }
   const solve = () => { if ($('#free').disabled) return; if (!open) setPzo({ mode: 'new', src: 'lichess' }); nav('solve'); };
-  on1('free', solve); on1('next', solve);
-  on1('go', coachGo); on1('full', e => coachStart(true, e.currentTarget)); on1('quick', e => coachStart(false, e.currentTarget));
-  on1('quit', () => { Coach.quit(); if (S.pzo.mode === 'coach') setPzo({ mode: 'new' }); route(); });
-  on1('retry', () => { setPzo({ mode: 'missed' }); nav('solve'); });
+  on1('free', solve); on1('next', solve); on1('retry', () => { setPzo({ mode: 'missed' }); nav('solve'); });
   $$('#hard button').forEach(b => b.onclick = () => { setPzo({ mode: 'new', hard: b.dataset.v }); route(); });
   $('#theme').onchange = e => { setPzo({ mode: 'new', angle: e.target.value }); route(); };
 }
@@ -147,7 +110,7 @@ function viewHome() {
 let caps = null;
 async function aiCard(my) {
   const el = $('#ai'); if (!el) return; const p = AI.pref(), s = AI.status();
-  const head = '<h3>Phone AI</h3>', what = '<p class="muted small">Optional. A small language model that runs on this device. It words the explanations, answers your questions and helps plan sessions. Stockfish supplies the chess, and nothing is sent anywhere.</p>';
+  const head = '<h3>Phone AI</h3>', what = '<p class="muted small">Optional. A small language model that runs on this device. It words the explanations and answers your questions. Stockfish supplies the chess, and nothing is sent anywhere.</p>';
   if (p.on && s.state === 'loading') el.innerHTML = `${head}<p>Getting the model ready… <b id="aip">${Math.round(s.pct * 100)}%</b></p><div class="bar"><i id="aib" style="width:${s.pct * 100}%"></i></div><p class="muted small">Keep this page open. The download happens only once.</p>`;
   else if (p.on && s.state !== 'error') { el.innerHTML = `${head}<p>On: <b>${p.kind === 'chrome' ? "Chrome's built-in model" : AI.MODELS[p.model][2]}</b></p><div class="row"><button class="btn" id="aioff">Turn off</button>${p.kind === 'webllm' ? '<button class="btn ghost danger" id="aidel">Delete the download</button>' : ''}</div>`;
     $('#aioff').onclick = async () => { await AI.disable(); aiCard(my); }; const d = $('#aidel'); if (d) d.onclick = async () => { d.disabled = true; await AI.disable(true); aiCard(my); }; }
@@ -164,7 +127,6 @@ AI.onChange(s => { if (!$('#ai')) return; const b = $('#aib'); if (s.state === '
 function viewSolve() {
   const pr = P.profile(), o = S.pzo;
   if (!pr.started) return welcome();
-  if (o.mode === 'coach') { const c = Coach.current(); if (!c || !c.p) return void setTimeout(coachGo, 0); if (c.res && !(S.pz && S.pz.p.id === c.p.id)) { Coach.advance(); return void setTimeout(coachGo, 0); } }
   const missed = get('missed', []).length;
   document.body.classList.add('pfull');
   main.innerHTML = `<section class="pz"><div class="pb">${stageHTML()}</div>
@@ -172,7 +134,7 @@ function viewSolve() {
       <div class="pacts" id="acts"></div></section>
     <div id="more" hidden><div class="sh" role="dialog" aria-label="More options"><div class="row sp"><h2>More</h2><button class="x" id="mclose" aria-label="Close">${I('close')}</button></div>
       <div class="row" id="macts"></div>
-      <h3>Ask the coach</h3><div class="chips" id="qs"></div><form id="askf" class="askf"><input id="askq" autocomplete="off" maxlength="200" placeholder="e.g. What is the threat? Why not Nf6?" aria-label="Ask the coach"><button class="btn green">Ask</button></form><div id="ans" aria-live="polite"></div>
+      <h3>Ask about this position</h3><div class="chips" id="qs"></div><form id="askf" class="askf"><input id="askq" autocomplete="off" maxlength="200" placeholder="e.g. What is the threat? Why not Nf6?" aria-label="Your question"><button class="btn green">Ask</button></form><div id="ans" aria-live="polite"></div>
       <div id="notes"></div><div id="lesson"></div><div id="src"></div>
       <h3>Choose puzzles</h3>
       <div class="chips"><button class="chip ${o.src === 'lichess' && o.mode === 'new' ? 'on' : ''}" data-src="lichess">Lichess</button><button class="chip ${o.src === 'chesscom' && o.mode === 'new' ? 'on' : ''}" data-src="chesscom">Chess.com</button>
@@ -186,7 +148,7 @@ function viewSolve() {
   $('#mset').onclick = () => { closeMore(); openSheet(); };
   const mf = $('#mfull');
   if (mf) { if (document.fullscreenElement) mf.textContent = 'Show browser bars'; mf.onclick = async () => { closeMore(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (e) { } mf.textContent = document.fullscreenElement ? 'Show browser bars' : 'Hide browser bars'; }; }
-  $('#acts').innerHTML = '<button class="btn green" disabled>Hint</button><button class="btn" disabled>Play Stockfish</button><button class="btn" id="morebtn">More</button>'; $('#morebtn').onclick = openMore;
+  $('#acts').innerHTML = '<button class="btn green" disabled>Hint</button><button class="btn" disabled>Play</button><button class="btn" id="morebtn">More</button>'; $('#morebtn').onclick = openMore;
   $$('[data-src]').forEach(b => b.onclick = () => { setPzo({ src: b.dataset.src, mode: 'new' }); route(); });
   $('#missed').onclick = () => { setPzo({ mode: S.pzo.mode === 'missed' ? 'new' : 'missed' }); route(); };
   $('#angle').onchange = e => { setPzo({ angle: e.target.value, mode: 'new' }); route(); };
@@ -203,8 +165,8 @@ function viewSolve() {
       return null;
     }
     const me = p.noSetup ? turn(p.fen) : (turn(p.fen) === 'w' ? 'b' : 'w');
-    return S.pz = { p, me, fen: p.fen, step: 0, start: p.noSetup ? p.fen : null, notes: [], hint: 0, failed: false, done: false, busy: !p.noSetup, recorded: false, q: got.q, step0: got.step,
-      rated: S.pzo.mode !== 'missed' && p.src === 'lichess' && !(got.step && got.step.kind === 'review') };
+    return S.pz = { p, me, fen: p.fen, step: 0, start: p.noSetup ? p.fen : null, notes: [], hint: 0, failed: false, done: false, busy: !p.noSetup, recorded: false, q: got.q, kind: got.kind || '', why: got.why || '',
+      rated: S.pzo.mode !== 'missed' && p.src === 'lichess' && got.kind !== 'review' };
   };
   function status(h, cls = '') { const e = $('#st'); e.className = 'st ' + cls; e.innerHTML = h; }
   function srcCard() {
@@ -221,14 +183,14 @@ function viewSolve() {
     const c = $('#clip'); if (c) c.onclick = () => { closeMore(); clip(); };
   }
   function draw(msg, cls) {
-    if (!t) return;
-    const last = t.last || null, cs = S.pzo.mode === 'coach' && Coach.session();
-    $('#cline').innerHTML = t.done ? '' : cs ? `<b>${Coach.KIND[t.step0 ? t.step0.kind : 'focus'][1]}, ${Math.min(cs.i + 1, cs.steps.length)} of ${cs.steps.length}.</b> ${esc(Coach.why(t.step0))}` : t.q ? `You solve about ${Math.round(t.q * 100)}% of puzzles like this` : '';
+    if (!t || my !== inst) return; // left the page meanwhile
+    const last = t.last || null;
+    $('#cline').textContent = t.done ? '' : [t.why, t.q ? `You solve about ${Math.round(t.q * 100)}% of puzzles like this.` : ''].filter(Boolean).join(' ');
     board.set(t.fen, { last, white: t.me === 'w', interactive: !t.done && !t.busy, arrows: t.arrows || [], marks: t.marks || {}, badge: t.badge, sound: true });
     labels(`${t.p.src === 'chesscom' ? 'Puzzle' : 'Opponent'}, ${colName(t.me === 'w' ? 'b' : 'w')}`, `You, ${colName(t.me)}`);
     status(msg || (t.done ? (t.failed ? 'Missed. You will see it again' : 'Solved') + (t.delta ? `. Rating ${t.delta > 0 ? '+' : ''}${t.delta}` : '') : `Find the best move for <b>${t.me === 'w' ? 'White' : 'Black'}</b>`), cls || (t.done && !t.failed ? 'good' : ''));
-    $('#acts').innerHTML = (t.done ? `<button class="btn green" id="next">${cs ? 'Next step' : 'Next puzzle'}</button>` : '<button class="btn green" id="hint">Hint</button>') +
-      `<button class="btn" id="play" ${t.start ? '' : 'disabled'}>Play Stockfish</button><button class="btn" id="morebtn">More</button>`;
+    $('#acts').innerHTML = (t.done ? '<button class="btn green" id="next">Next</button>' : '<button class="btn green" id="hint">Hint</button>') +
+      `<button class="btn" id="play" aria-label="Play this position against Stockfish" ${t.start ? '' : 'disabled'}>Play</button><button class="btn" id="morebtn">More</button>`;
     $('#macts').innerHTML = t.done ? '' : '<button class="btn" id="sol">Show solution</button><button class="btn" id="skip">Skip puzzle</button>';
     const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
     on('next', next); on('hint', hint); on('sol', () => { closeMore(); solution(); }); on('morebtn', openMore);
@@ -237,7 +199,7 @@ function viewSolve() {
     renderNotes(); askPanel();
     if (t.done) { lessonPanel(); sayPanel(); }
   }
-  function next() { S.pz = null; if (S.pzo.mode === 'coach') { Coach.advance(); coachGo(); } else route(); }
+  function next() { S.pz = null; route(); }
   // ---------- the coach explains: engine facts first, then (if enabled) the phone AI puts them in plain words ----------
   function factsOf() {
     const p = t.p, f0 = t.start || p.fen, sol = p.moves.slice(p.noSetup ? 0 : 1), sans = lineSan(f0, sol, 12), bad = t.notes.find(n => !n.ok && n.j && n.j.cls);
@@ -247,7 +209,8 @@ function viewSolve() {
   }
   function sayPanel() {
     const el = $('#say'); if (!el || !t.done) return; const f = factsOf(), txt = Coach.explain(f);
-    el.innerHTML = `<div class="card say"><p>${txt}</p>${t.said ? `<p class="small"><b>Plan changed:</b> ${esc(t.said)}</p>` : ''}<p id="aitxt" class="aitxt">${t.ai ? esc(t.ai) : ''}</p></div>`;
+    el.innerHTML = `<div class="card say"><p>${txt}</p>${t.said ? `<p class="muted small">${esc(t.said)}</p>` : ''}<p id="aitxt" class="aitxt">${t.ai ? esc(t.ai) : ''}</p>${t.lesson || t.game ? `<div class="row">${t.lesson ? '<button class="btn sm" id="tolesson">Read the lesson</button>' : ''}${t.game ? `<button class="btn sm" id="togame">Play ${Pos.PHASES[t.game].one}</button>` : ''}</div>` : ''}</div>`;
+    const tl = $('#tolesson'), tg = $('#togame'); if (tl) tl.onclick = () => { S.lesson = t.lesson; location.hash = 'lesson'; }; if (tg) tg.onclick = () => { const g = Pos.position(t.game, 'any', P.profile().rating); if (g) { playPosition(g); location.hash = 'board'; } };
     if (!AI.pref().on || !AI.ready() || t.ai || t.aiAsked || (t.failed && t.notes.some(n => !n.ok && !n.j))) return;
     t.aiAsked = true; const plain = txt.replace(/<[^>]+>/g, ''), me = t;
     AI.ask(`You are a chess coach for a player rated ${P.profile().rating}. Rewrite the facts as 2 short, friendly sentences that teach how to spot this idea next time. Use only the moves in the facts. No new moves, no lists.`, `Facts: ${plain}\nThe player ${t.failed ? 'missed it' : 'solved it'}.`, { max: 120 })
@@ -272,7 +235,7 @@ function viewSolve() {
     if (t.done) T.best_moves = { about: 'the best moves in the starting position of this puzzle', run: async () => { const f0 = t.start || t.p.fen, L = await one(f0, 3); return L.length ? L.map((l, i) => `${i + 1}) ${numbered(f0, lineSan(f0, l.pv, 5))} (${fmtScore(l)})`).join('  ') : 'The engine is not available.'; } };
     return T;
   }
-  const level = d => { if (S.pzo.mode === 'coach') Coach.nudge(d); else { const k = Object.keys(GOALS), i = Math.max(0, Math.min(2, k.indexOf(S.pzo.hard) + d)); S.pzo = { ...S.pzo, hard: k[i] }; set('pzo', S.pzo); } };
+  const level = d => { const k = Object.keys(GOALS), i = Math.max(0, Math.min(2, k.indexOf(S.pzo.hard) + d)); S.pzo = { ...S.pzo, hard: k[i] }; set('pzo', S.pzo); };
   async function askCoach(q) {
     const a = $('#ans'), me = t; if (!q || !a) return; a.innerHTML = '<p class="muted small">Looking at the board…</p>';
     const names = { threat: 'Checking their threat…', check_move: 'Checking the move with Stockfish…', best_moves: 'Asking Stockfish…', idea: 'Looking at the idea…' };
@@ -288,7 +251,7 @@ function viewSolve() {
   function rec(ok) {
     if (t.recorded) return; t.recorded = true;
     const rating = P.profile().rating, r = P.record(t.p, ok, t.rated && t.hint < 2); t.delta = r.delta; header();
-    t.said = Coach.observe(t.p, { ok, hints: t.hint, rating }).adapted;
+    const c = Coach.observe(t.p, { ok, hints: t.hint, rating, kind: t.kind }); t.said = c.said; t.lesson = c.lesson; t.game = c.game; S.next = null;
     if (r.stageUp) toast(`Promoted to <b>Stage ${r.stageUp.n} · ${r.stageUp.name}</b>`, 4000);
   }
   function onMove(m) {
@@ -362,7 +325,6 @@ function viewSolve() {
       const r = apply(f, pv[i]); if (!r) return; f = r.fen; i++; board.set(f, { last: r, white: t.me === 'w', interactive: false, arrows: [{ from: r.from, to: r.to, c: 'b' }] }); setTimeout(go, 800); };
     board.set(fen0, { white: t.me === 'w', interactive: false }); setTimeout(go, 400);
   }
-  if (t && S.pzo.mode === 'coach' && Coach.current().p.id !== t.p.id) t = null;
   if (!t) t = start();
   if (!t) { net(); return; }
   if (!t.t0) t.t0 = Date.now();
@@ -387,9 +349,9 @@ function welcome() {
 // =====================================================================
 // Opponent choices: [key, strength, name]
 function opponents(phase) { const r = P.profile().rating, b = phase ? Pos.level(phase, r) : Math.min(3200, Math.round((r + 50) / 50) * 50); return [['fair', b, 'Your level'], ['hard', Math.min(3200, b + 300), 'Hard'], ['max', Math.min(3200, b + 1000), 'Very hard']].filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i); }
-function playPosition(p, spar) {
-  const ops = opponents(p.phase), lv = (ops.find(x => x[0] === (spar ? 'fair' : S.ph.opp)) || ops[0])[1];
-  S.pl = { ...newPlay(p.fen, p.me, p.label), level: lv, phase: p.phase, goal: p.goal, spar: !!spar }; Pos.markPlayed(p.key);
+function playPosition(p) {
+  const ops = opponents(p.phase), lv = (ops.find(x => x[0] === S.ph.opp) || ops[0])[1];
+  S.pl = { ...newPlay(p.fen, p.me, p.label), level: lv, phase: p.phase, goal: p.goal }; Pos.markPlayed(p.key);
 }
 function viewPlayHub() {
   if (!P.profile().started) return welcome();
@@ -411,14 +373,14 @@ function viewPlayHub() {
   $('#goplay').onclick = async () => {
     await Coach.load().catch(() => { }); const ln = $('#line');
     const g = ln && ln.value !== '' ? Pos.openingAt(+ln.value, S.ph.me) : Pos.position(ph, kind, P.profile().rating, undefined, S.ph.me);
-    if (!g) return toast('No new position of this kind near your level. Try "Coach picks".'); playPosition(g); nav('board');
+    if (!g) return toast('No new position of this kind near your level. Try "Mixed".'); playPosition(g); nav('board');
   };
   $$('[data-l]').forEach(b => b.onclick = () => { S.lesson = b.dataset.l; location.hash = 'lesson'; });
 }
 function viewLesson() {
-  const l = LESSONS.find(x => x.id === S.lesson) || LESSONS[0], idx = LESSONS.indexOf(l), my = inst, inCoach = () => { const c = Coach.active() && Coach.current(); return !!c && c.kind === 'lesson' && c.lesson === l.id; };
+  const l = LESSONS.find(x => x.id === S.lesson) || LESSONS[0], idx = LESSONS.indexOf(l), my = inst, fromPz = !!S.pz;
   const side = turn(l.fen);
-  main.innerHTML = `<button class="lnk back" id="back">${I('back')}${inCoach() ? 'Training' : 'Play'}</button>
+  main.innerHTML = `<button class="lnk back" id="back">${I('back')}${fromPz ? 'Puzzle' : 'Play'}</button>
     <div class="split"><div class="left">${stageHTML()}</div><div class="side">
       <span class="kick">${CHAPTERS.find(c => c.id === l.ch).title}</span><h1 class="lt">${esc(l.title)}</h1>
       ${l.text.map(p => `<p>${esc(p)}</p>`).join('')}
@@ -426,7 +388,7 @@ function viewLesson() {
       <div class="card task"><p><b>${esc(l.task)}</b></p><p id="st" class="st"></p>
         <div class="row"><button class="btn ghost" id="show">Show the engine's move</button><button class="btn ghost" id="reset">Reset</button></div></div>
       <div id="notes"></div>
-      <div class="row">${l.classic ? `<button class="btn" id="classic">Open the full game</button>` : ''}${inCoach() ? '<button class="btn green" id="cnext">Continue training</button>' : LESSONS[idx + 1] ? '<button class="btn green" id="nextl">Next lesson</button>' : ''}</div>
+      <div class="row">${l.classic ? `<button class="btn" id="classic">Open the full game</button>` : ''}${LESSONS[idx + 1] ? '<button class="btn green" id="nextl">Next lesson</button>' : ''}</div>
     </div></div>`;
   const board = new Board($('.bd'), { onMove: m => onMove(m) }), ebar = $('.ebar');
   ebar.hidden = true;
@@ -455,13 +417,13 @@ function viewLesson() {
     if (!ok) { ex.busy = false; ex.badge = null; draw(); st(`${esc(r.san)} doesn't do the job (${fmtScore(a.lines[0])}). Try again.`, 'bad'); return; }
     ex.fen = r.fen; ex.last = r; ex.step++;
     setEval(ebar, a.lines[0], side === 'w');
-    if (mated || ex.step >= l.moves || new Chess(ex.fen).isGameOver()) { ex.done = true; ex.busy = false; draw(); st(mated ? 'Checkmate. Lesson complete' : 'Lesson complete', 'good'); const d = get('lessonsDone', {}); d[l.id] = Date.now(); set('lessonsDone', d); Coach.lessonDone(l.id); return; }
+    if (mated || ex.step >= l.moves || new Chess(ex.fen).isGameOver()) { ex.done = true; ex.busy = false; draw(); st(mated ? 'Checkmate. Lesson complete' : 'Lesson complete', 'good'); const d = get('lessonsDone', {}); d[l.id] = Date.now(); set('lessonsDone', d); return; }
     st('Good. The opponent replies…', 'good');
     setTimeout(() => { if (my !== inst) return; const rep = a.lines[0].pv && a.lines[0].pv[0]; const o = rep && apply(ex.fen, rep); if (o) { ex.fen = o.fen; ex.last = o; } ex.busy = false; draw(); st('Your move again.'); }, 600);
   }
   $('#show').onclick = async () => { try { const r = await engine.analyse(ex.fen, { multipv: 1, depth: 16 }); if (my === inst && r.lines[0]) { draw([{ ...uciObj(r.lines[0].pv[0]), c: 'g' }]); setEval(ebar, r.lines[0], side === 'w'); st(`Engine: ${esc(numbered(ex.fen, lineSan(ex.fen, r.lines[0].pv, 5)))}`); } } catch (e) { st('Engine unavailable.', 'bad'); } };
   $('#reset').onclick = () => { ex = { fen: l.fen, step: 0, done: false, busy: false, notes: [] }; renderNotes(); ebar.hidden = true; draw(); st(''); };
-  $('#back').onclick = () => nav(inCoach() ? 'puzzles' : 'play'); const cn = $('#cnext'); if (cn) cn.onclick = () => { Coach.advance(); coachGo(); };
+  $('#back').onclick = () => nav(fromPz ? 'solve' : 'play');
   const nb = $('#nextl'); if (nb) nb.onclick = () => { S.lesson = LESSONS[idx + 1].id; viewLesson(); window.scrollTo(0, 0); };
   const cb = $('#classic'); if (cb) cb.onclick = () => openClassic(l.classic);
   draw(); st('');
@@ -700,10 +662,10 @@ function viewPlay() {
     ebar.hidden = !g.showEval && !g.over;
     $('#setup').hidden = started();
     $('#st').innerHTML = msg || (g.over ? `<b>${esc(g.text)}</b>${g.acc != null ? ` · your accuracy ${g.acc}%` : ''}${g.undos ? ` · ${g.undos} undo${g.undos > 1 ? 's' : ''}` : ''}` : g.thinking ? 'Stockfish is thinking…' : 'Your move' + (g.guide ? ' — tap a piece to see safe squares' : ''));
-    $('#acts').innerHTML = g.over ? (g.spar ? '<button class="btn green" id="cont">Continue training</button>' : g.phase ? '<button class="btn green" id="nextp">New position</button>' : '') + `<button class="btn ${g.phase ? '' : 'green'}" id="again">Play again</button><button class="btn" id="bk">${g.phase ? 'Play menu' : 'Back to puzzles'}</button>` : '<button class="btn ghost danger" id="res">Resign</button>';
+    $('#acts').innerHTML = g.over ? (g.phase ? '<button class="btn green" id="nextp">New position</button>' : '') + `<button class="btn ${g.phase ? '' : 'green'}" id="again">Play again</button><button class="btn" id="bk">${g.phase ? 'Play menu' : 'Back to puzzles'}</button>` : '<button class="btn ghost danger" id="res">Resign</button>';
     const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
-    on('again', () => { S.pl = { ...newPlay(g.start, g.me, g.label), level: g.level, tc: g.tc, phase: g.phase, goal: g.goal, spar: g.spar }; route(); });
-    on('cont', () => { Coach.advance(); coachGo(); }); on('nextp', () => { const p = Pos.position(g.phase, S.ph.kind, P.profile().rating); if (p) { playPosition(p); route(); } });
+    on('again', () => { S.pl = { ...newPlay(g.start, g.me, g.label), level: g.level, tc: g.tc, phase: g.phase, goal: g.goal }; route(); });
+    on('nextp', () => { const p = Pos.position(g.phase, S.ph.kind, P.profile().rating); if (p) { playPosition(p); route(); } });
     on('bk', () => { location.hash = g.phase ? 'play' : 'solve'; });
     on('res', () => finish(false, false, 'You resigned'));
     $('#gd').classList.toggle('on', g.guide); $('#ev').classList.toggle('on', g.showEval);
@@ -756,7 +718,7 @@ function viewPlay() {
     if (g.clock && g.clock.run) { g.clock[g.clock.run] -= Date.now() - g.clock.ts; g.clock.run = null; }
     g.over = true; g.thinking = false; g.text = text; tok++; gseq++;
     const s = get('playstats', { w: 0, d: 0, l: 0, acc: [] }); s[win ? 'w' : draw_ ? 'd' : 'l']++; set('playstats', s);
-    if (g.phase && (g.moves.length > 1 || win)) { const clean = win && !g.undos; Pos.recordGame(g.phase, clean, draw_ || (win && !clean)); if (g.spar) Coach.gameDone(g, { win, draw: draw_ }); }
+    if (g.phase && (g.moves.length > 1 || win)) { const clean = win && !g.undos; Pos.recordGame(g.phase, clean, draw_ || (win && !clean)); }
     summary(); draw(); evalNow();
     if (win) toast('You beat Stockfish', 3500);
     setTimeout(() => { if (g.acc != null) { const s2 = get('playstats', { w: 0, d: 0, l: 0, acc: [] }); s2.acc = (s2.acc || []).concat(g.acc).slice(-30); set('playstats', s2); } }, 4000);
@@ -775,7 +737,7 @@ function viewPlay() {
 // PROGRESS: stage ladder + review of strengths and weaknesses
 // =====================================================================
 function viewProgress() {
-  const pr = P.profile(), st = P.stageOf(pr.rating), ps = get('playstats', { w: 0, d: 0, l: 0, acc: [] }), done = get('lessonsDone', {}), need = Coach.needs();
+  const pr = P.profile(), st = P.stageOf(pr.rating), ps = get('playstats', { w: 0, d: 0, l: 0, acc: [] }), done = get('lessonsDone', {}), need = Coach.needs(), log = Coach.state().log;
   const th = Object.entries(pr.themes).filter(([k]) => !['short', 'long', 'veryLong', 'oneMove', 'advantage', 'crushing', 'equality', 'master', 'masterVsMaster', 'superGM'].includes(k)).sort((a, b) => b[1].n - a[1].n);
   const known = need.filter(x => x.n >= 3).sort((a, b) => a.d - b.d), fresh = need.filter(x => x.n < 3), h = pr.hist, W = 300, H = 70, pct = v => Math.round(v.ok / v.n * 100) + '%';
   let spark = '';
@@ -787,8 +749,9 @@ function viewProgress() {
     <section class="card"><h2>Skills</h2><p class="muted small">Weakest first. Tap one to train it.</p>${skillRows(known.slice(0, 5), pr.rating)}${known.length ? `<details><summary>All ${need.length} skills</summary>${skillRows(known.slice(5).concat(fresh), pr.rating)}</details>` : skillRows(fresh, pr.rating)}</section>
     <div class="tiles"><div><b>${pr.n}</b><span>rated puzzles</span></div><div><b>${pr.n ? pct(pr) : '0%'}</b><span>solved</span></div><div><b>${ps.w}-${ps.d}-${ps.l}</b><span>won, drawn, lost</span></div><div><b>${Object.keys(done).length} of ${LESSONS.length}</b><span>lessons done</span></div></div>
     <section class="card">${th.length ? `<details><summary>Results by theme</summary><table><thead><tr><th>Theme</th><th class="n">Tried</th><th class="n">Solved</th></tr></thead><tbody>${th.map(([k, v]) => `<tr><td>${esc(P.tname(k))}</td><td class="n">${v.n}</td><td class="n">${pct(v)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+      ${log.length ? `<details><summary>How your puzzles are chosen</summary><ul class="clog">${log.slice(0, 8).map(l => `<li>${esc(l.msg)}</li>`).join('')}</ul></details>` : ''}
       <details><summary>Change my level</summary><div class="chips">${P.STAGES.map(s => `<button class="chip" data-st="${s.n}">${s.name} ${s.min}</button>`).join('')}</div></details></section>`;
-  $$('.srow').forEach(b => b.onclick = async () => { await Coach.load().catch(() => { }); Coach.quit(); Coach.start({ long: false, focus: b.dataset.k }); coachGo(); });
+  $$('.srow').forEach(b => b.onclick = () => { Coach.focusOn(b.dataset.k); S.next = null; setPzo({ mode: 'new', src: 'lichess', angle: '' }); nav('solve'); });
   $$('[data-st]').forEach(b => b.onclick = () => { const s = P.STAGES[+b.dataset.st - 1], p2 = P.profile(); p2.rating = s.min + 100; p2.challenge = 0; p2.started = true; P.saveProfile(p2); S.pz = null; route(); toast(`Level set to ${s.name}, ${s.min + 100}`); });
 }
 

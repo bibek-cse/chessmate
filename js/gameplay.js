@@ -12,9 +12,9 @@ export const PHASES = {
   end: { name: 'Endgame', icon: 'wk', one: 'an endgame', blurb: 'Few pieces, exact moves. Bring the point home or hold the draw.', lessons: ['endgame'] },
 };
 export const KINDS = {
-  opening: [['any', 'Coach picks'], ['e4 e5', '1.e4 e5'], ['sicilian', 'Sicilian'], ['e4 other', 'Other vs 1.e4'], ['d4 d5', '1.d4 d5'], ['d4 other', 'Indian & others'], ['flank', 'English & Réti']],
-  middle: [['any', 'Coach picks'], ['attack', 'Attack the king'], ['defend', 'Defend'], ['equal', 'Equal fight'], ['convert', 'Win a won game']],
-  end: [['any', 'Coach picks'], ['pawnEndgame', 'Pawns'], ['rookEndgame', 'Rooks'], ['bishopEndgame', 'Bishops'], ['knightEndgame', 'Knights'], ['queenEndgame', 'Queens']],
+  opening: [['any', 'Mixed'], ['e4 e5', '1.e4 e5'], ['sicilian', 'Sicilian'], ['e4 other', 'Other vs 1.e4'], ['d4 d5', '1.d4 d5'], ['d4 other', 'Indian & others'], ['flank', 'English & Réti']],
+  middle: [['any', 'Mixed'], ['attack', 'Attack the king'], ['defend', 'Defend'], ['equal', 'Equal fight'], ['convert', 'Win a won game']],
+  end: [['any', 'Mixed'], ['pawnEndgame', 'Pawns'], ['rookEndgame', 'Rooks'], ['bishopEndgame', 'Bishops'], ['knightEndgame', 'Knights'], ['queenEndgame', 'Queens']],
 };
 // Opening while the pieces are still on the board and the move number is low; endgame once six or fewer pieces (no pawns, no kings) are left.
 export function phaseOf(fen) {
@@ -64,7 +64,7 @@ export function position(phase, kind, rating, s = Coach.state(), me) {
     return { fen: b.fen(), me: me || pickOne(['w', 'b']), phase, key: 'mid ' + name, label: `${name}, after the opening`, goal: 'The position is about equal. Make a plan and outplay the engine.' };
   }
   const theme = phase === 'end' ? 'endgame' : 'middlegame', weak = Coach.needs(s).slice(0, 4).map(x => x.k);
-  let c = Coach.pool(s).filter(p => p.themes.includes(theme) && !/mateIn1|mateIn2/.test(p.themes.join(' ')) && !used.includes(p.id) && (kind === 'any' || (TEST[kind] ? TEST[kind](p) : p.themes.includes(kind))));
+  let c = Coach.pool().filter(p => p.themes.includes(theme) && !/mateIn1|mateIn2/.test(p.themes.join(' ')) && !used.includes(p.id) && (kind === 'any' || (TEST[kind] ? TEST[kind](p) : p.themes.includes(kind))));
   c = c.map(p => ({ p, c: Math.abs(p.rating - rating) / 100 - (kind === 'any' && Coach.skillsOf(p).some(k => weak.includes(k)) ? 1 : 0) + Math.random() })).sort((a, b) => a.c - b.c).slice(0, 300).map(x => x.p);
   const after = kind === 'convert'; // start after the combination instead of before it
   for (const p of c) {

@@ -40,14 +40,14 @@ The coach is a loop: **watch → learn → plan → act → watch again**.
 1. **It learns you.** Every attempt updates a small Bayesian model with 14 skills (forks, quiet moves, defence, long calculation, "resisting the obvious move"…). Before each puzzle it predicts your chance of solving it.
 2. **It picks hard combinations for *you*.** Choose *Comfortable* (~75%), *Hard* (~55%) or *Very hard* (~35%). It searches 7,415 rated Lichess puzzles (400–3000+, stored in the app) plus the ones it downloads.
 3. **Stockfish measures the difficulty.** For every built-in puzzle the engine recorded how deep it must search before it finds the solution, and whether a tempting first move is a trap.
-4. **It plans a session and changes the plan.** Two misses in a row: easier puzzles and a short lesson. Three clean solves: a harder one is added. A missed idea returns in an easier position, then again after 1, 3, 7, 16 and 35 days.
+4. **It is always on.** There is nothing to start: press Solve and it picks the next puzzle, switching between your weakest skill and a hard combination. After a miss you get the same idea in an easier position, and the missed puzzle returns after 1, 3, 7, 16 and 35 days. Two misses in a row: easier puzzles and a lesson. Three clean solves: harder ones. Every ten puzzles it suggests a game.
 5. **It uses your own games.** Your worst mistakes from the Play section become puzzles, if there was one clearly best move.
 
-**Ask the coach** (More → Ask) uses tools: check the threat, check a move, show the idea, show the best lines, make it harder or easier.
+**Ask about a position** (More → Ask) uses tools: check the threat, check a move, show the idea, show the best lines, make it harder or easier.
 
 ### Phone AI (optional)
 
-You can switch on a small language model that runs in the browser: Chrome's built-in model on desktop, or a downloaded Qwen model through WebGPU ([WebLLM](https://github.com/mlc-ai/web-llm)). It words the explanations, answers free questions by calling the tools above, and may choose the session's focus among your four weakest skills.
+You can switch on a small language model that runs in the browser: Chrome's built-in model on desktop, or a downloaded Qwen model through WebGPU ([WebLLM](https://github.com/mlc-ai/web-llm)). It words the explanations, and answers free questions by calling the tools above.
 
 Small models invent chess moves, so the app shows AI text **only if every move in it also appears in the engine's facts**. Otherwise you get the checked explanation. Nothing is sent to a server.
 
@@ -65,7 +65,7 @@ Small models invent chess moves, so the app shows AI text **only if every move i
 
 | | |
 |---|---|
-| ♞ **Puzzles** | The next puzzle for your level, by difficulty and theme, your coach's training session, and missed puzzles. Tap your rating for your skills and progress. |
+| ♞ **Puzzles** | The next puzzle for your level, by difficulty and theme, and missed puzzles. Tap your rating for your progress, then tap a skill to train it. |
 | ⚔ **Play** | **Opening:** 45 main lines, as White or Black. **Middlegame:** real positions near your rating, by type (attack, defend, equal, win a won game). **Endgame:** pawns, rooks, bishops, knights, queens. The app recommends the part you play least accurately. The opponent has its own strength in each part and gets stronger when you win. Lessons and master games are here too. |
 
 ## 📈 The stage ladder
@@ -112,7 +112,7 @@ No build step and no framework. Run the checks with `node --test tests/*.test.mj
 | Path | What it does |
 |---|---|
 | `js/app.js` | The two sections, puzzle flow, games, settings |
-| `js/coach.js` | The agent: skill model, puzzle choice, session planner, spaced repetition, ask-the-coach loop |
+| `js/coach.js` | The agent: skill model, puzzle choice, spaced repetition, question loop |
 | `js/gameplay.js` | Opening / middlegame / endgame positions, accuracy per part, adaptive opponent |
 | `js/llm.js`, `js/llm-worker.js`, `vendor/web-llm.js` | Optional on-device language model (WebLLM 0.2.89, Apache-2.0) |
 | `data/pack.json`, `tools/build-pack.mjs` | 7,415 rated puzzles with engine measurements, and the script that builds them |
