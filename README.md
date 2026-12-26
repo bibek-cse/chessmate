@@ -4,7 +4,7 @@
 
 # ChessMate
 
-**Learn chess through puzzles: from your first fork at 500 to GM-level ideas at 3200+.**
+**A personal chess coach on your phone: it finds what holds you back, picks hard combinations for your level, and gives you openings, middlegames and endgames to play. 500 to 3200+.**
 
 [![Open the app](https://img.shields.io/badge/▶%20OPEN%20THE%20APP-81B64C?style=for-the-badge&labelColor=302E2B)](https://bibek-cse.github.io/chessmate/)
 [![Install](https://img.shields.io/badge/INSTALL%20ON%20PHONE-EEEED2?style=for-the-badge&labelColor=302E2B)](#-install-in-30-seconds)
@@ -18,9 +18,9 @@
 </div>
 
 <table align="center"><tr>
-<td align="center"><img src="docs/screen-puzzle.png" width="230" alt="Puzzle with engine notes"><br><sub><b>Puzzles</b> from real games</sub></td>
-<td align="center"><img src="docs/screen-lesson.png" width="230" alt="Textbook lesson"><br><sub><b>Learn</b>: the offline textbook</sub></td>
-<td align="center"><img src="docs/screen-play.png" width="230" alt="Guide shows safe and dangerous squares"><br><sub><b>Play</b>: the guide colours safe and danger squares</sub></td>
+<td align="center"><img src="docs/screen-home.png" width="230" alt="Coach home with today's training"><br><sub><b>Puzzles</b>: your coach plans the session</sub></td>
+<td align="center"><img src="docs/screen-puzzle.png" width="230" alt="Puzzle with the coach's explanation"><br><sub>Every miss is <b>explained</b> from engine facts</sub></td>
+<td align="center"><img src="docs/screen-play.png" width="230" alt="Play: opening, middlegame, endgame"><br><sub><b>Play</b>: opening, middlegame, endgame</sub></td>
 </tr></table>
 
 <div align="center">
@@ -35,15 +35,23 @@
 
 ---
 
-## ♛ How it teaches
+## 🧠 The coach (agentic, on your device)
 
-Every puzzle is a short lesson:
+The coach is a loop: **watch → learn → plan → act → watch again**.
 
-1. **Where it happened:** each Lichess puzzle comes from a real game. You see the players, their ratings and the time control, and can **▶ watch the last 10 moves** that led to the position.
-2. **You solve it:** every move you play is **checked by the engine**. It shows Best / Good / Mistake / Blunder, the evaluation, and what the opponent would reply.
-3. **The idea:** a textbook note explains the theme (fork, deflection, zugzwang…) and links to the full lesson.
-4. **Other options:** the engine shows the **top 4 moves** in the starting position, with lines you can tap to watch on the board.
-5. **Play it out:** continue from the puzzle against Stockfish. Every move is analysed again, and you get an accuracy score at the end.
+1. **It learns you.** Every attempt updates a small Bayesian model with 14 skills (forks, quiet moves, defence, long calculation, "resisting the obvious move"…). Before each puzzle it predicts your chance of solving it.
+2. **It picks hard combinations for *you*.** Choose *Comfortable* (~75%), *Hard* (~55%) or *Very hard* (~35%). It searches 7,415 rated Lichess puzzles (400–3000+, stored in the app) plus the ones it downloads.
+3. **Stockfish measures the difficulty.** For every built-in puzzle the engine recorded how deep it must search before it finds the solution, and whether a tempting first move is a trap.
+4. **It plans a session and changes the plan.** Two misses in a row: easier puzzles and a short lesson. Three clean solves: a harder one is added. A missed idea returns in an easier position, then again after 1, 3, 7, 16 and 35 days.
+5. **It uses your own games.** Your worst mistakes from the Play section become puzzles, if there was one clearly best move.
+
+**Ask the coach** (More → Ask) uses tools: check the threat, check a move, show the idea, show the best lines, make it harder or easier.
+
+### Phone AI (optional)
+
+You can switch on a small language model that runs in the browser: Chrome's built-in model on desktop, or a downloaded Qwen model through WebGPU ([WebLLM](https://github.com/mlc-ai/web-llm)). It words the explanations, answers free questions by calling the tools above, and may choose the session's focus among your four weakest skills.
+
+Small models invent chess moves, so the app shows AI text **only if every move in it also appears in the engine's facts**. Otherwise you get the checked explanation. Nothing is sent to a server.
 
 ## 🎯 On-board coach (like chess.com)
 
@@ -55,14 +63,12 @@ Every puzzle is a short lesson:
 - **Undo** takes back your last move together with the engine's reply.
 - **Built for phones:** pieces glide between squares, follow your finger when you drag, and each move gives a short vibration and click sound.
 
-## ⚡ Four tabs
+## ⚡ Two sections
 
 | | |
 |---|---|
-| ♞ **Puzzles** | Online from **Lichess** (rated, from real games) and **Chess.com** (puzzle archive), saved for offline. Theme filter, plus puzzles from master and super-GM games. A **Missed** list for retries. |
-| ♝ **Learn** | An **offline textbook**: Opening, Middlegame tactics, Endgame, Strategy. 17 lessons, each with a position to solve. The engine accepts *any* good move, not only one. |
-| ♛ **Masters** | **6 classic games** offline (Opera Game, Immortal, Evergreen, Game of the Century…). Online, you can load **elite events** (Lichess broadcasts) and **recent Chess.com GM games**. Replay a game with engine notes, play **Guess the move**, or press **Play from here**. |
-| ♚ **Progress** | A **6-stage ladder**: Pawn 500 → Knight → Bishop → Rook → Queen → **King · GM 2500+**. Rating graph, strengths, weak themes with one-tap *Lesson* / *Train*, and your record against Stockfish. |
+| ♞ **Puzzles** | Your coach's training session, puzzles at your level by difficulty and theme, missed puzzles, your skill map and your progress. |
+| ⚔ **Play** | **Opening:** 45 main lines, as White or Black. **Middlegame:** real positions near your rating, by type (attack, defend, equal, win a won game). **Endgame:** pawns, rooks, bishops, knights, queens. The app recommends the part you play least accurately. The opponent has its own strength in each part and gets stronger when you win. Lessons and master games are here too. |
 
 ## 📈 The stage ladder
 
@@ -75,7 +81,7 @@ Every puzzle is a short lesson:
 | 5 | Queen | 2100–2499 | Long calculation, defence, zugzwang |
 | 6 | King · GM | 2500+ | Master-game combinations, deep lines |
 
-Each new puzzle is aimed **just above your rating**. Three correct in a row raises the challenge, and a miss lowers it. Your rating moves after every rated puzzle, so you climb or drop stages automatically.
+Your rating moves after every rated puzzle, so you climb or drop stages automatically. It is a *puzzle* rating: it is not the same as a FIDE or online game rating.
 
 ## 📲 Install in 30 seconds
 
@@ -89,7 +95,7 @@ Each new puzzle is aimed **just above your rating**. Three correct in a row rais
 
 | Works offline | Needs internet (then cached) |
 |---|---|
-| Lessons, classic games, saved puzzles, Stockfish on your phone, your progress | New puzzles, elite events, Chess.com GM games, Lichess cloud analysis |
+| The coach, 7,415 built-in puzzles, all three Play parts, lessons, classic games, the phone AI once downloaded, Stockfish on your phone, your progress | New puzzles, elite events, Chess.com GM games, Lichess cloud analysis |
 
 By default, analysis asks the **Lichess cloud** first (it costs your phone almost nothing). If the position isn't in the cloud, Stockfish runs **on the phone** instead. You can choose *Auto / Cloud / Phone* in ⚙.
 
@@ -107,7 +113,11 @@ No build step and no framework. To host it free, see **[GITHUB_UPLOAD.md](GITHUB
 
 | Path | What it does |
 |---|---|
-| `js/app.js` | The four tabs, puzzle flow, play-it-out, settings |
+| `js/app.js` | The two sections, puzzle flow, games, settings |
+| `js/coach.js` | The agent: skill model, puzzle choice, session planner, spaced repetition, ask-the-coach loop |
+| `js/gameplay.js` | Opening / middlegame / endgame positions, accuracy per part, adaptive opponent |
+| `js/llm.js`, `js/llm-worker.js`, `vendor/web-llm.js` | Optional on-device language model (WebLLM 0.2.89, Apache-2.0) |
+| `data/pack.json`, `tools/build-pack.mjs` | 7,415 rated puzzles with engine measurements, and the script that builds them |
 | `js/puzzles.js` | Lichess + Chess.com fetch, offline queue, stages, rating |
 | `js/lessons.js` | The textbook (17 engine-checked lessons) |
 | `js/classics.js` | 6 classic games (each checked move by move) |
@@ -122,7 +132,7 @@ No build step and no framework. To host it free, see **[GITHUB_UPLOAD.md](GITHUB
 
 <details><summary><b>Good to know</b></summary>
 
-- Without a Lichess login, puzzles above about 2400 are rarer. The app keeps downloading and serves the closest it has.
+- The app cannot promise a title. Reaching master level also takes serious games, opening work and usually a human coach.
 - Chess.com puzzles have no rating, so they are unrated practice.
 - Lichess allows one request at a time. If it says "slow down", the app waits a minute.
 - Stockfish runs in its *lite* build so phones stay cool. It is still far stronger than any human.
@@ -132,6 +142,6 @@ No build step and no framework. To host it free, see **[GITHUB_UPLOAD.md](GITHUB
 
 ## 🙏 Credits
 
-Puzzles: [Lichess database](https://database.lichess.org/#puzzles) (CC0) and the [Chess.com public API](https://www.chess.com/news/view/published-data-api) · Engine: [Stockfish](https://github.com/official-stockfish/Stockfish) (GPLv3) via [stockfish.js](https://github.com/nmrugg/stockfish.js) · Rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2) · Pieces: cburnett (CC BY-SA 3.0). Lessons were written for this app. Classic game scores are public domain.
+Puzzles: [Lichess database](https://database.lichess.org/#puzzles) (CC0; the built-in selection was sampled by [statico/chess-puzzles](https://github.com/statico/chess-puzzles)) and the [Chess.com public API](https://www.chess.com/news/view/published-data-api) · Engine: [Stockfish](https://github.com/official-stockfish/Stockfish) (GPLv3) via [stockfish.js](https://github.com/nmrugg/stockfish.js) · Rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2) · Pieces: cburnett (CC BY-SA 3.0). Lessons were written for this app. Classic game scores are public domain.
 
 <div align="center"><br><img src="icons/crown.svg" width="34" alt=""><br><b>Made by <a href="https://github.com/bibek-cse">Bibek</a></b>. If a puzzle beat you, ⭐ the repo and try again.</div>
