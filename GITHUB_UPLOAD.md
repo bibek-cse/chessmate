@@ -1,4 +1,4 @@
-# Put TactiKing on GitHub Pages (free)
+# Put ChessMate AI on GitHub Pages (free)
 
 You get a link like `https://bibek-cse.github.io/chessmate/` that works on any phone and installs as an app.
 
@@ -35,7 +35,7 @@ unzip chessmate.zip
 cd chessmate
 git init
 git add .
-git commit -m "TactiKing"
+git commit -m "ChessMate AI"
 git branch -M main
 git remote add origin https://github.com/<your-username>/chessmate.git
 git push -u origin main
@@ -46,7 +46,7 @@ Then do step 6 above (Settings → Pages → main / root).
 ## On your phone
 
 1. Open your Pages link in Chrome (Android) or Safari (iPhone) while online. Pick your starting stage. The app then downloads about 12 puzzles at your level in the background.
-2. Open Settings → **Install TactiKing**. On iPhone, use Share → **Add to Home Screen**.
+2. Open Settings → **Install ChessMate AI**. On iPhone, use Share → **Add to Home Screen**.
 3. Optional: open Settings → **Download 30 new puzzles** before going offline. Lessons and classic games always work offline.
 
 ## Updating the app later

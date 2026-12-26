@@ -1,4 +1,4 @@
-// TactiKing: AI chess puzzles and coach. Offline-first, online-updated.
+// ChessMate AI: chess puzzles and coach. Offline-first, online-updated.
 import { Chess } from './chess.js';
 import { Board, badgeHTML, badgeName, setSound, soundOn } from './board.js';
 import { I } from './icons.js';
@@ -800,7 +800,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 function openSheet() {
   const s = settings(), ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#sheet').innerHTML = `<div class="sh" role="dialog" aria-modal="true" aria-label="Settings"><div class="row sp"><h2>Settings</h2><button class="x" id="close" aria-label="Close">${I('close')}</button></div>
-    ${standalone ? '' : `<h3>Install</h3>${installEvt ? '<button class="btn green" id="inst">Install TactiKing</button>' : `<p class="muted small">${ios ? 'In Safari, tap Share, then Add to Home Screen.' : 'Open the browser menu, then Install app.'}</p>`}`}
+    ${standalone ? '' : `<h3>Install</h3>${installEvt ? '<button class="btn green" id="inst">Install ChessMate AI</button>' : `<p class="muted small">${ios ? 'In Safari, tap Share, then Add to Home Screen.' : 'Open the browser menu, then Install app.'}</p>`}`}
     <h3>Sound</h3><div class="seg" id="snd"><button data-v="1" class="${soundOn() ? 'on' : ''}">On</button><button data-v="" class="${soundOn() ? '' : 'on'}">Off</button></div>
     <h3>Engine</h3><div class="seg" id="em">${[['auto', 'Auto', 'cloud first'], ['cloud', 'Cloud', 'saves battery'], ['device', 'Phone', 'fully offline']].map(([k, a, b]) => `<button data-v="${k}" class="${s.engineMode === k ? 'on' : ''}">${a}<small>${b}</small></button>`).join('')}</div>
     <h3>Analysis depth</h3><div class="seg" id="dp">${[[12, 'Fast', s.depth < 14], [14, 'Balanced', s.depth >= 14 && s.depth < 18], [20, 'Deep', s.depth >= 18]].map(([v, n, on]) => `<button data-v="${v}" class="${on ? 'on' : ''}">${n}<small>depth ${v}</small></button>`).join('')}</div>
@@ -808,7 +808,7 @@ function openSheet() {
     <h3>Offline puzzles</h3><p class="muted small" id="offst">${Coach.packSize() || 'All'} built-in puzzles work offline. ${P.queue().length} more downloaded.</p><button class="btn" id="dl">Download 30 new puzzles</button>
     <h3>Your progress</h3><p class="muted small">Saved only on this device. Back it up before you change phones.</p><div class="row"><button class="btn" id="bak">Back up</button><button class="btn" id="res0">Restore</button><button class="btn ghost danger" id="reset">Reset</button><input type="file" id="resf" accept="application/json,.json" hidden></div>
     <h3>Share</h3><div class="share"><img src="docs/qr.png" width="112" height="112" alt="QR code for the app"><div><p class="muted small">Scan to open it on another phone.</p><button class="btn" id="copy">Copy link</button></div></div>
-    <h3>About</h3><p class="muted small">TactiKing ${self.APP.v}. Free, no account, no ads, no tracking. Positions are sent to Lichess for cloud analysis unless the engine is set to Phone.</p>
+    <h3>About</h3><p class="muted small">ChessMate AI ${self.APP.v}. Free, no account, no ads, no tracking. Positions are sent to Lichess for cloud analysis unless the engine is set to Phone.</p>
     <p class="muted small">Puzzles from <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess</a> (CC0) and the Chess.com public API. Engine: <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3). Pieces: cburnett (CC BY-SA 3.0). <a href="https://github.com/bibek-cse/chessmate" target="_blank" rel="noopener">Source code</a></p></div>`;
   const sheet = $('#sheet'); sheet.hidden = false; aiCard(inst);
   const close = () => { sheet.hidden = true; sheet.innerHTML = ''; $('#gear').focus({ preventScroll: true }); };
@@ -823,9 +823,9 @@ function openSheet() {
     await P.fill({ ...S.pzo, src: 'lichess', mode: 'new' }, n0 + 30, () => say(`Downloading. ${P.queue().length - n0} of 30 so far.`));
     b.disabled = false; const got = P.queue().length - n0; say(got ? `${got} new puzzles saved for offline.` : 'No puzzles downloaded. Check your connection, or wait a minute and try again.');
   };
-  $('#bak').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([backup()], { type: 'application/json' })); a.download = 'tactiking-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  $('#bak').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([backup()], { type: 'application/json' })); a.download = 'chessmate-ai-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('#res0').onclick = () => $('#resf').click();
-  $('#resf').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (restore(await f.text())) location.reload(); else toast('That file is not a TactiKing backup.'); };
+  $('#resf').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (restore(await f.text())) location.reload(); else toast('That file is not a ChessMate AI backup.'); };
   $('#copy').onclick = async () => { const u = location.href.split('#')[0].replace(/index\.html$/, ''); try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch (e) { toast(esc(u)); } };
   $('#reset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Tap again to delete all progress'; return; } wipe(); location.hash = ''; location.reload(); };
 }
@@ -840,7 +840,7 @@ function route() {
   inst++; document.body.classList.remove('pfull');
   const v = (location.hash || '#puzzles').slice(1), f = VIEWS[v] || viewHome, tab = TAB[v] || (VIEWS[v] ? v : 'puzzles');
   $$('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = `${{ puzzles: 'Puzzles', solve: 'Puzzle', play: 'Play', board: 'Game', lesson: 'Lesson', masters: 'Master games', game: 'Master game', progress: 'Progress' }[v] || 'AI chess puzzles'} | TactiKing`;
+  document.title = `${{ puzzles: 'Puzzles', solve: 'Puzzle', play: 'Play', board: 'Game', lesson: 'Lesson', masters: 'Master games', game: 'Master game', progress: 'Progress' }[v] || 'Chess puzzles'} | ChessMate AI`;
   try { f(); } catch (e) { console.error(e); main.innerHTML = `<section class="card"><h2>This screen could not open</h2><p class="muted">Your progress is safe. Reload the app to continue. (${esc(e.message)})</p><button class="btn green">Reload</button></section>`; const rb = $('main button'); if (rb) rb.onclick = () => { location.hash = ''; location.reload(); }; }
   window.scrollTo(0, 0); header();
 }

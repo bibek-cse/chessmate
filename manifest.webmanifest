@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "TactiKing: AI Chess Puzzles", "short_name": "TactiKing",
+  "id": "./", "name": "ChessMate AI: Chess Puzzles and Coach", "short_name": "ChessMate AI",
   "description": "Chess puzzles that fit you. An AI coach finds your weak spots and picks every next puzzle and game.",
   "start_url": "./", "scope": "./", "display": "standalone", "lang": "en",
   "background_color": "#171E2B", "theme_color": "#171E2B", "categories": ["games", "education"],

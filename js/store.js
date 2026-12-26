@@ -15,10 +15,10 @@ const keys = () => Object.keys(localStorage).filter(k => k.startsWith(P)).map(k 
 export function wipe() { for (const k of keys()) if (!KEEP.includes(k)) set(k, null); }
 // Backup file: {app, date, data}. Only plain data comes back in: no markup, and only names this app uses.
 const NAMES = ['prof', 'seen', 'missed', 'attempts', 'playstats', 'lessonsDone', 'guess', 'coach', 'phases', 'played', 'pzo', 'pho', 'settings', 'queue'];
-export function backup() { return JSON.stringify({ app: 'tactiking', date: new Date().toISOString(), data: Object.fromEntries(NAMES.map(k => [k, get(k, null)]).filter(x => x[1] != null)) }); }
+export function backup() { return JSON.stringify({ app: 'chessmate-ai', date: new Date().toISOString(), data: Object.fromEntries(NAMES.map(k => [k, get(k, null)]).filter(x => x[1] != null)) }); }
 export function restore(text) {
   try {
-    const j = JSON.parse(text); if (j.app !== 'tactiking' || !j.data || !j.data.prof || !(j.data.prof.rating > 0) || /[<>]/.test(text)) return false;
+    const j = JSON.parse(text); if (!['chessmate-ai', 'tactiking'].includes(j.app) || !j.data || !j.data.prof || !(j.data.prof.rating > 0) || /[<>]/.test(text)) return false;
     wipe(); for (const k of NAMES) if (j.data[k] != null) set(k, j.data[k]); return true;
   } catch (e) { return false; }
 }

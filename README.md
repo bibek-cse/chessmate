@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="icons/crown.svg" width="92" alt="TactiKing crown logo">
+<img src="icons/crown.svg" width="92" alt="ChessMate AI crown logo">
 
-# TactiKing
+# ChessMate AI
 
-**AI chess puzzles that fit you.** The coach finds your weak spots and picks every next puzzle and game, from 500 to 3000+.
+**Chess puzzles that fit you.** The AI coach finds your weak spots and picks every next puzzle and game, from 500 to 3000+.
 
 [![Open the app](https://img.shields.io/badge/OPEN%20THE%20APP-F0BE4E?style=for-the-badge&labelColor=202A3B)](https://bibek-cse.github.io/chessmate/)
 
@@ -86,7 +86,7 @@ Your rating moves after every rated puzzle, so you climb or drop stages automati
 | Android (Chrome) | iPhone / iPad (Safari) | Desktop |
 |---|---|---|
 | Scan the QR code | Scan the QR code | Open the link |
-| Settings → **Install TactiKing** | Share → **Add to Home Screen** | Install icon in the address bar |
+| Settings → **Install ChessMate AI** | Share → **Add to Home Screen** | Install icon in the address bar |
 | Works offline after the first visit | Same | Same |
 
 ## 🔌 Online + offline
