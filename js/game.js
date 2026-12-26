@@ -46,7 +46,7 @@ export function gamesFromPgn(text, me) {
 }
 export function pgnOf(g) {
   const c = new Chess(g.startFen);
-  c.setHeader('Event', g.source === 'replay' ? 'TactiKing replay' : 'TactiKing');
+  c.setHeader('Event', g.source === 'replay' ? 'ChessMate AI replay' : 'ChessMate AI');
   c.setHeader('White', g.white); c.setHeader('Black', g.black); c.setHeader('Result', g.result || '*');
   if (g.startFen !== START) { c.setHeader('SetUp', '1'); c.setHeader('FEN', g.startFen); }
   for (const m of g.moves) c.move(m.uci);
