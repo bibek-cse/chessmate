@@ -1,6 +1,6 @@
 """One-time metadata refresh for the two existing ChessMate AI puzzle videos."""
 from youtube import login, load_log, verify, ABOUT, KEYWORDS, REF
-import re
+import re, time
 
 TARGETS = {"5b6ay", "jXaLQ"}
 APP = "Train free in the ChessMate AI app: https://bibek-cse.github.io/chessmate/"
@@ -41,8 +41,16 @@ def update(api):
         snippet.update(title=title,description=desc,tags=tags)
         if any(s.get(k)!=v for k,v in snippet.items()):
             videos.update(part="snippet",body={"id":vid,"snippet":snippet}).execute()
-        after = read()
-        if after["snippet"]["title"] != title or APP not in after["snippet"]["description"] or before["status"]["privacyStatus"] != after["status"]["privacyStatus"]:
+        for delay in (1, 3, 8, 15, 30):
+            time.sleep(delay)
+            after = read()
+            if before["status"]["privacyStatus"] != after["status"]["privacyStatus"]:
+                raise RuntimeError("Unexpected visibility change")
+            check = after["snippet"]
+            if check["title"] == title and APP in check["description"] and set(tags) <= set(check.get("tags", [])):
+                break
+        else:
+            print("Title matches:",check["title"] == title,"app:",APP in check["description"],"tags:",set(tags) <= set(check.get("tags", [])))
             raise RuntimeError("Video metadata readback failed")
         print("Verified metadata for puzzle",puzzle,flush=True)
 
