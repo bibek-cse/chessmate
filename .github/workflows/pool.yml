@@ -1,0 +1,33 @@
+name: pool
+on: {push: {branches: [more-reels], paths: [".github/workflows/pool.yml"]}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq zstd
+      - run: |
+          cat > /tmp/f.py <<'P'
+          import csv, sys, json, random
+          have = {r[0] for r in json.load(open('data/pack.json'))}
+          bad = {'promotion','underPromotion','enPassant','castling','mateIn1'}
+          special = {'smotheredMate','anastasiaMate','arabianMate','bodenMate','doubleBishopMate','operaMate','morphysMate','pillsburysMate','epauletteMate','dovetailMate','swallowstailMate','hookMate','blindSwineMate','doubleCheck','discoveredCheck','attraction','deflection','clearance','interference','sacrifice'}
+          R = random.Random(7); keep = {}; n = 0
+          for r in csv.DictReader(sys.stdin):
+              n += 1; t = r['Themes'].split()
+              if 'mate' not in t or bad & set(t) or r['PuzzleId'] in have: continue
+              q, pop, plays, dev = int(r['Rating']), int(r['Popularity']), int(r['NbPlays']), int(r['RatingDeviation'])
+              k = len(r['Moves'].split()) // 2
+              if not (1000 <= q <= 2800 and pop >= 92 and plays >= 1500 and dev <= 90 and 2 <= k <= 5): continue
+              if not special & set(t): continue
+              keep.setdefault((min(k, 4), q // 300), []).append([r['PuzzleId'], r['FEN'], r['Moves'], q, ' '.join(sorted(t)), 0, ''])
+          out = []
+          for g in keep.values(): R.shuffle(g); out += g[:420]
+          R.shuffle(out); print(n, {str(k): len(v) for k, v in sorted(keep.items())}, len(out[:5000]), file=sys.stderr)
+          open('reels/puzzles.json', 'w').write('[\n' + ',\n'.join(json.dumps(x, separators=(',', ':')) for x in out[:5000]) + '\n]\n')
+          P
+          curl -sSfL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | python3 /tmp/f.py; ls -la reels/puzzles.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reels/puzzles.json; git commit -qm "More puzzles for the reels, from the open Lichess database (CC0)"; git push -q
