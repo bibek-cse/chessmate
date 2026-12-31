@@ -38,7 +38,7 @@ main{max-width:1080px;margin:0 auto;padding:6px max(3vw,16px) 28px}
 #tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tab) + env(safe-area-inset-bottom));display:flex;background:var(--card);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 #tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
 #tabs a.on{color:var(--gold)}#tabs .ic{width:24px;height:24px}
-@media(min-width:880px){#tabs{left:50%;right:auto;top:0;bottom:auto;height:62px;margin-left:-130px;width:260px;background:none;padding:0}#tabs a{flex-direction:row;gap:8px;font-size:16px}body{padding-bottom:24px}#toast{bottom:28px}}
+@media(min-width:880px){#tabs{left:50%;right:auto;top:0;bottom:auto;height:62px;margin-left:-168px;width:336px;background:none;padding:0}#tabs a{flex-direction:row;gap:8px;font-size:16px}body{padding-bottom:24px}#toast{bottom:28px}}
 
 /* ---------- controls ---------- */
 .btn,.chip,.nav button,.phs button,select,.askf input{box-shadow:inset 0 0 0 1.5px var(--edge);background-color:transparent;border:0}
@@ -231,3 +231,21 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 4px;b
 }
 @media(max-width:420px){.me .pill{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* The player is only mounted in the Shorts tab. */
+.shorts{width:min(100%,800px);margin:auto}
+.short-head,.short-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.short-head{margin-bottom:8px}
+.short-head h1{font-size:26px;margin:0}
+.short-head a,.short-list a{font-weight:600;text-decoration:none}
+.short-status{display:grid;justify-items:center;text-align:center;gap:14px;padding:40px 20px;margin:10vh auto 0;max-width:440px}
+.short-status p{margin:0 0 4px}
+.short-player{margin:auto;width:min(100%,max(200px,calc((100dvh - 202px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .5625)));aspect-ratio:9/16;background:#000;border-radius:16px;overflow:hidden}
+.short-player iframe{width:100%;height:100%;display:block;border:0}
+.short-library{margin-top:14px}
+.short-library h2{font-size:17px;color:var(--mute)}
+.short-list>div{border-bottom:1px solid var(--line)}
+.short-list button{color:var(--ink);text-align:left;font-weight:600;padding:13px 0;border:none;background:none;cursor:pointer;flex:1}
+.short-list a{font-size:22px;min-width:44px;text-align:center;line-height:44px}
+.short-list button:hover{color:var(--gold)}
+@media(min-width:760px){.short-body{display:grid;grid-template-columns:1fr 1fr;gap:26px}.short-library{margin:0;max-height:72dvh;overflow:auto}}

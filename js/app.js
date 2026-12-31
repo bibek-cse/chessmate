@@ -1,3 +1,4 @@
+import { showShorts } from './shorts.js';
 // ChessMate AI: chess puzzles and coach. Offline-first, online-updated.
 import { Chess } from './chess.js';
 import { Board, badgeHTML, badgeName, setSound, soundOn } from './board.js';
@@ -796,14 +797,14 @@ function openSheet() {
 // =====================================================================
 // router
 // =====================================================================
-const VIEWS = { puzzles: viewHome, solve: viewSolve, play: viewPlayHub, board: viewPlay, lesson: viewLesson, masters: viewMasters, game: viewGame, progress: viewProgress, learn: viewPlayHub };
+const VIEWS = { shorts: () => { cleanup = showShorts(main); }, puzzles: viewHome, solve: viewSolve, play: viewPlayHub, board: viewPlay, lesson: viewLesson, masters: viewMasters, game: viewGame, progress: viewProgress, learn: viewPlayHub };
 const TAB = { solve: 'puzzles', progress: 'puzzles', learn: 'play', board: 'play', lesson: 'play', masters: 'play', game: 'play' };
 function route() {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
   inst++; document.body.classList.remove('pfull');
   const v = (location.hash || '#puzzles').slice(1), f = VIEWS[v] || viewHome, tab = TAB[v] || (VIEWS[v] ? v : 'puzzles');
   $$('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = `${{ puzzles: 'Puzzles', solve: 'Puzzle', play: 'Play', board: 'Game', lesson: 'Lesson', masters: 'Master games', game: 'Master game', progress: 'Progress' }[v] || 'Chess puzzles'} | ChessMate AI`;
+  document.title = `${{ shorts: 'Shorts', puzzles: 'Puzzles', solve: 'Puzzle', play: 'Play', board: 'Game', lesson: 'Lesson', masters: 'Master games', game: 'Master game', progress: 'Progress' }[v] || 'Chess puzzles'} | ChessMate AI`;
   try { f(); } catch (e) { console.error(e); main.innerHTML = `<section class="card"><h2>This screen could not open</h2><p class="muted">Your progress is safe. Reload the app to continue. (${esc(e.message)})</p><button class="btn green">Reload</button></section>`; const rb = $('main button'); if (rb) rb.onclick = () => { location.hash = ''; location.reload(); }; }
   window.scrollTo(0, 0); header();
 }

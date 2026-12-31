@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>ChessMate AI: chess puzzles and coach</title>
 <meta name="description" content="Chess puzzles that fit you. The coach finds your weak spots and picks every next puzzle and game, from 500 to 3000+. Free, works offline, no account.">
 <meta name="theme-color" content="#171E2B">
@@ -27,7 +27,7 @@
   <div class="me"><a href="#progress" class="mel" aria-label="Your progress"><span id="hstage" class="pill"></span><b id="hrating"></b></a><button id="gear" aria-label="Settings"></button></div>
 </header>
 <main id="main"><div class="boot"><img src="icons/mark.svg" alt="" width="72" height="72"><noscript>ChessMate AI needs JavaScript. Turn it on in your browser settings and reload.</noscript></div></main>
-<nav id="tabs" aria-label="Sections"><a href="#puzzles">Puzzles</a><a href="#play">Play</a></nav>
+<nav id="tabs" aria-label="Sections"><a href="#puzzles">Puzzles</a><a href="#play">Play</a><a href="#shorts"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>Shorts</a></nav>
 <div id="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script src="js/version.js"></script>
