@@ -16,7 +16,7 @@ web.listen(0, '127.0.0.1'); await once(web, 'listening');
 const URL_ = `http://127.0.0.1:${web.address().port}/reels/index.html`;
 const run = (cmd, a) => new Promise((ok, no) => { const p = spawn(cmd, a, { stdio: ['ignore', 'inherit', 'inherit'] }); p.on('error', no); p.on('close', c => c ? no(Error(cmd + ' failed')) : ok()); });
 async function open() {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }), g = await b.newPage(); let err = '';
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--no-sandbox'] }), g = await b.newPage(); let err = '';
   g.on('pageerror', e => { err = err || String(e); });
   await g.goto(URL_); await g.waitForFunction('window.ready', null, { timeout: 120000 }).catch(() => { throw Error('The scene did not start: ' + err); });
   return { frame: async f => Buffer.from((await g.evaluate(f => window.draw(f), f)).split(',')[1], 'base64'), close: () => b.close() };
