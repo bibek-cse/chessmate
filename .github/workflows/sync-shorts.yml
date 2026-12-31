@@ -1,0 +1,23 @@
+name: Sync public Shorts to ChessMate AI
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '8,28,48 * * * *'
+  push:
+    branches: [main]
+    paths: ['reels/sync_shorts.py']
+permissions: {contents: write}
+concurrency: {group: public-shorts-feed}
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q cryptography google-api-python-client google-auth
+      - run: python reels/sync_shorts.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
