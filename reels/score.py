@@ -1,12 +1,14 @@
 """Original music for a chess reel: a dark, slow, heavy-reverb score written from the reel plan, so every
-puzzle gets its own key, chords and melody. No samples and no existing songs are used.
+puzzle gets its own key, chords and melody. Styles: slowed (default), phonk, epic, piano.
+A story can also name a track from reels/music (CC BY 4.0): it is slowed down, and its strongest moment lands on the winning move.
     python3 reels/score.py out/story.json out/music.wav"""
-import json, sys
+import json, subprocess, sys
+from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
 Y=json.load(open(sys.argv[1]));TM=Y['t'];SL,R0,MT,RC,EN,TOT=(TM[k] for k in('slam','reply','mate','recap','end','total'))
-SR=44100;N=int(TOT/30*SR);rng=np.random.default_rng(Y['seed']);LANDS=[m['land'] for m in Y['line']]
+STYLE=Y.get('music','slowed');SR=44100;N=int(TOT/30*SR);rng=np.random.default_rng(Y['seed']);LANDS=[m['land'] for m in Y['line']]
 dry=np.zeros((N,2));wet=np.zeros((N,2))
 fr=lambda f:int(f/30*SR)
 def put(x,f,g=1,pan=0,send=.3):
@@ -114,6 +116,40 @@ for b in range(R0,MT-79,80):
 for b in range(MT,EN-40,80):
     K(b,1 if b==MT else .7);K(b+40,.75);Cl(b+40,.45);[add(dr,fr(b+q),np.stack([hat(60)]*2,1),.07) for q in(20,60)]
 K(EN+2,.9)
+# what makes each style different: extra instruments, and how loud the usual ones are
+ex=np.zeros((N,2));LV=dict(pads=1,lead=1,bell=1,bass=1,drums=1)
+def E(x,f,g=1,pan=0):add(ex,fr(f),np.stack([x*np.sqrt((1-pan)/2)*1.4,x*np.sqrt((1+pan)/2)*1.4],1),g)
+def scale(f,k):c=sorted({12*o+n%12 for n in chord(f) for o in(5,6)});return c[k%len(c)]
+def bars():                                    # the beat after the first move: (bar, is it the quiet one before the mate)
+    yield from((b,b+80==MT) for b in range(R0,MT-79,80));yield from((b,False) for b in range(MT,EN-40,80))
+if STYLE=='phonk':
+    LV.update(lead=.28,pads=.8,bell=.5,bass=1.15,drums=1.12)
+    def cow(m,l=.42):
+        t=T(l);f=hz(m)*2;x=np.sign(np.sin(2*np.pi*f*t))+np.sign(np.sin(2*np.pi*f*1.482*t));return flt(x,[500,4200],'band')*np.exp(-t*9)*np.minimum(1,t/.002)
+    riff=[(0,0),(3,2),(6,1),(10,3),(12,2),(14,1)] if rng.random()<.5 else [(0,3),(2,2),(6,0),(8,1),(11,2),(14,3)]
+    for b,hush in bars():
+        for st,k in riff:
+            if not(hush and st>7):E(cow(scale(b,k+2)),b+st*5,.34,(-1)**k*.25)
+        if not hush:
+            for q in range(0,80,5):E(hat(95 if q%20 else 45),b+q,.10 if q%10 else .16,.2)
+            K(b+30,.7);K(b+70,.55);Cl(b+20,.4);Cl(b+60,.45)
+    for f in range(180,690,40):E(cow(scale(f,(f//40)%4),.3),f+20,.1,.3)
+elif STYLE=='epic':
+    LV.update(lead=.85,bell=.6,drums=.85)
+    for b,hush in bars():
+        for j in range(16):
+            if not(hush and j>7):E(stac(scale(b,[0,2,1,3,2,4,1,3][j%8]),.3,2200),b+j*5,.5 if j%4==0 else .3,(-1)**j*.4)
+        for q,g in((0,1),(15,.5),(30,.7),(40,.9),(60,.7),(70,.5)):
+            if not(hush and q>30):E(drum(62 if q%40==0 else 84,7),b+q,.55*g)
+    for f in range(460,690,10):E(stac(scale(f,(f//10)%4)-12,.22,900),f,.16,.2)
+    for f in range(700,812,10):E(drum(58,10),f,.12+.3*(f-700)/112)
+elif STYLE=='piano':
+    LV.update(lead=.25,bell=0,drums=.5,pads=.75,bass=.8)
+    for f,m,g in BL:E(piano(m,4),f,.62*g,rng.uniform(-.3,.3));E(piano(m-12,4),f,.3*g)
+    for f,m,l in ML:E(piano(m,4.5),f,.95);E(piano(m-12,4.5),f,.55)
+    for b,hush in bars():
+        for j,k in enumerate([0,2,4,2,3,2,4,2]):
+            if not(hush and j>3):E(piano(scale(b,k)-12*(k==0),3),b+j*10,.4,(-1)**j*.35)
 # moving low-pass via filter-bank crossfade
 FC=[260,600,1300,2800,6500]
 pos=curve([(0,.3),(178,.7),(450,.8),(688,.8),(692,1.9),(812,3.1),(SL-1,3.1),(SL,3.8),(MT-62,3.4),(MT-36,1.1),(MT-1,2.3),(MT,3.8),(RC,3.0),(EN,1.9),(TOT,.4)])
@@ -131,10 +167,29 @@ bass=flt(bass,420)*Bg*duck*gate;bell*=gate[:,None]
 cr=np.zeros(N);idx=rng.integers(0,N,420);cr[idx]=rng.normal(size=420);cr=flt(cr,[1200,6000],'band')*.5+flt(rng.normal(size=N),[300,2500],'band')*.004
 # long hall
 n=int(8*SR);env=np.exp(-np.arange(n)/SR*.85)*np.clip(np.arange(n)/(.03*SR),0,1);ir=np.stack([flt(rng.normal(size=n),[140,2400],'band')*env for _ in(0,1)],1);ir/=np.sqrt((ir**2).sum(0))
-send=pads*.35+lead*1.5+bell*.9+drw*.5
+ex*=gate[:,None];pads*=LV['pads'];lead*=LV['lead'];bell*=LV['bell'];bass*=LV['bass'];dr*=LV['drums']
+send=pads*.35+lead*1.5+bell*.9+drw*.5+ex*(.75 if STYLE=='piano' else .22)
 rv=np.stack([fftconvolve(send[:,c],ir[:,c])[:N] for c in(0,1)],1)*(.3+.7*duck)[:,None]
-MIX=dict(pads=pads*.62,lead=lead*1.25,bell=bell*.34,bass=np.stack([bass*curve([(0,1.15),(689,1.15),(691,0),(SL-.5,0),(SL,1.2),(TOT,1.1)])]*2,1)*.92,drums=dr*.95,verb=rv*curve([(0,.24),(700,.24),(812,.32),(SL-1,.3),(SL,.55),(EN,.5),(TOT,.4)])[:,None],dust=np.stack([cr]*2,1))
+MIX=dict(pads=pads*.62,lead=lead*1.25,bell=bell*.34,bass=np.stack([bass*curve([(0,1.15),(689,1.15),(691,0),(SL-.5,0),(SL,1.2),(TOT,1.1)])]*2,1)*.92,drums=dr*.95,verb=rv*curve([(0,.24),(700,.24),(812,.32),(SL-1,.3),(SL,.55),(EN,.5),(TOT,.4)])[:,None],dust=np.stack([cr]*2,1),extra=ex*.8)
 music=sum(MIX.values())
+LIB=json.load(open(Path(__file__).parent/'music'/'tracks.json'));TR=next((t for t in LIB['tracks'] if t['title']==STYLE),None)
+if TR:
+    raw=subprocess.run(['ffmpeg','-v','error','-i',str(Path(__file__).parent/'music'/TR['file']),'-af',f"aresample={SR},asetrate={int(SR*TR['speed'])},aresample={SR}",'-ac','2','-f','f32le','-'],check=True,capture_output=True).stdout
+    x=np.frombuffer(raw,np.float32).reshape(-1,2).astype(float);h=SR//20;e=np.array([np.sqrt((x[i:i+h]**2).mean()) for i in range(0,len(x)-h,h)])+1e-4
+    # its strongest moment: loud afterwards, calmer before, starting on a hit, with enough music on both sides
+    a,b=int(SL/30*20),len(e)-int((TOT-SL)/30*20)-2
+    if b<=a+20:a=min(a,max(80,b-20))
+    L=np.log(e);hit=np.maximum(np.diff(L,prepend=L[0]),0)
+    sc=[(L[i:i+120].mean()-.55*L[max(0,i-80):i].mean()+.35*hit[i]+.12*hit[max(0,i-1)],i) for i in range(a,max(b,a+1))]
+    d=max(sc)[1]*h;st=d-fr(SL);seg=np.zeros((N,2));s0=max(0,st);o0=max(0,-st);m=min(len(x)-s0,N-o0);seg[o0:o0+m]=x[s0:s0+m]
+    if o0:seg[o0:o0+SR]*=np.linspace(0,1,SR)[:,None]
+    if o0+m<N:seg[o0+m-SR:o0+m]*=np.linspace(1,0,SR)[:,None]
+    print(f"{TR['title']}: drop at {d/SR:.1f}s, starts at {st/SR:.1f}s, ends at {(o0+m)/SR:.1f} of {N/SR:.1f}s")
+    FC=[300,800,1900,5200,15000];pos=np.minimum(4,curve([(0,1.1),(178,1.5),(688,1.6),(692,2.4),(812,3.4),(SL-1,3.4),(SL,4),(MT-50,4),(MT-32,1.2),(MT-1,2.4),(MT,4),(EN,3.4),(TOT,1)]))
+    seg=bank(seg);seg=seg*(1-thin)+low(seg,320)*thin;sub=sosfilt(butter(2,130/(SR/2),output='sos'),seg,axis=0)
+    seg=(seg+sub*.7*(1-thin))*(gate*curve([(0,.8),(700,.8),(812,1),(SL,1.1),(MT-50,1),(MT-32,.6),(MT-1,.65),(MT,1.12),(EN,.9),(TOT,.7)]))[:,None]
+    hall=np.stack([fftconvolve(seg[:,c],ir[:,c])[:N] for c in(0,1)],1);hall*=.32*np.sqrt((seg**2).mean()/(hall**2).mean())
+    ref=lambda y:np.sqrt((y[fr(SL):fr(EN)]**2).mean());y=seg+hall;music=y*(ref(music)/ref(y))
 # ---- effects only
 dry[:]=0;wet[:]=0
 put(whoosh(1.4),102,.35)

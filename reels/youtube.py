@@ -1,6 +1,8 @@
 """YouTube for the chess reels.
     python3 reels/youtube.py connect            sign in once with google.com/device (Connect YouTube workflow)
     python3 reels/youtube.py brand              put the logo banner and the description on the channel
+    python3 reels/youtube.py count              how many reels to make today, for the workflow
+    python3 reels/youtube.py room               exit code 0 unless YouTube's daily upload limit was reached in the last 12 hours
     python3 reels/youtube.py ready              exit code 0 when a channel is connected
     python3 reels/youtube.py upload out/story.json out/reel.mp4 [private|unlisted|public]
 The sign-in is stored encrypted on the yt-login branch. It is useless without the YT_CLIENT_SECRET repository secret."""
@@ -47,8 +49,21 @@ def load_log():
     return json.loads(read_branch(LOG, "log.json") or b"[]")
 
 
-def save_log(log, message):
-    write_branch(LOG, {"log.json": (json.dumps(log, indent=1, ensure_ascii=False) + "\n").encode()}, message)
+def save_log(log, message, limit=None):
+    limit = limit or read_branch(LOG, "limit.txt")
+    write_branch(LOG, {"log.json": (json.dumps(log, indent=1, ensure_ascii=False) + "\n").encode(), **({"limit.txt": limit} if limit else {})}, message)
+
+
+def room(now=None):
+    t = read_branch(LOG, "limit.txt")
+    return not t or (now or datetime.now(timezone.utc)) - datetime.fromisoformat(t.decode().strip()) > timedelta(hours=12)
+
+
+def count(rnd=random):
+    """A number between the two in per_day, so no two days look the same. Never more than 10."""
+    n = CFG["per_day"]
+    a, b = n if isinstance(n, list) else (n, n)
+    return max(1, min(10, rnd.randint(a, b)))
 
 
 # ---------- sign-in ----------
@@ -159,20 +174,18 @@ def brand():
 
 # ---------- upload ----------
 def release(log, now=None, rnd=random):
-    """A different public time every day: a random minute in the next free window, at least 2 hours after any other reel."""
+    """A random free minute in the next window, kept apart from every other reel, so times differ every day."""
     now = now or datetime.now(timezone.utc)
+    apart = timedelta(minutes=CFG["minutes_apart"])
     taken = [datetime.fromisoformat(x["public_at"]) for x in log if x.get("public_at")]
     mins = lambda s: int(s[:2]) * 60 + int(s[3:])
-    free = []
-    for day in range(3):
+    for day in range(-1, 7):
         base = (now + timedelta(days=day)).replace(hour=0, minute=0, second=0, microsecond=0)
-        for a, b in CFG["release_windows_utc"]:
-            t = base + timedelta(minutes=rnd.randint(mins(a), mins(b)))
-            if t > now + timedelta(minutes=30) and all(abs(t - x) >= timedelta(hours=2) for x in taken):
-                free.append(t)
+        free = [t for a, b in CFG["release_windows_utc"] for m in range(mins(a), mins(b) + 1)
+                for t in [base + timedelta(minutes=m)] if t > now + timedelta(minutes=30) and all(abs(t - x) >= apart for x in taken)]
         if free:
             return rnd.choice(free)
-    return now + timedelta(days=3)
+    return now + timedelta(days=7)
 
 
 def body(story, visibility, when=None):
@@ -214,10 +227,12 @@ def upload(story_file, video, visibility=""):
                                       media_body=MediaFileUpload(video, mimetype="video/mp4", resumable=True)).execute(num_retries=3)["id"]
         except Exception as e:
             if "uploadLimitExceeded" in str(e) or "quotaExceeded" in str(e):
-                stop("YouTube's daily upload limit is reached. The same puzzle is tried again on the next run.")
+                save_log(log, "YouTube's daily upload limit was reached", datetime.now(timezone.utc).isoformat(timespec="seconds").encode())
+                print("::warning::YouTube's daily upload limit for the channel is reached. The remaining reels of today are skipped and tomorrow's run goes on as usual.")
+                return
             raise
     if all(x["id"] != story["id"] for x in log):
-        log.append({"id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
+        log.append({"id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
         save_log(log, "Reel " + story["id"])
     done = f"https://youtube.com/shorts/{vid}" + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")
     print(done)
@@ -233,6 +248,10 @@ if __name__ == "__main__":
         brand()
     elif cmd == "ready":
         sys.exit(0 if HANDLE.startswith("@") and os.environ.get("YT_CLIENT_SECRET", "").strip() and read_branch(LOGIN, FILE) else 1)
+    elif cmd == "count":
+        print(json.dumps(list(range(1, count() + 1))))
+    elif cmd == "room":
+        sys.exit(0 if room() else 1)
     elif cmd == "log":
         print(json.dumps(load_log()))
     elif cmd == "upload":

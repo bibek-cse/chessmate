@@ -33,7 +33,7 @@
 
 ---
 
-## 🎬 A new puzzle reel every day
+## 🎬 New puzzle reels every day
 
 Follow [**@ChessMateAI on YouTube**](https://www.youtube.com/@ChessMateAI): pick A, B or C before the timer ends, then watch the mate. This repository makes and posts the reels by itself, see [reels/README.md](reels/README.md).
 
