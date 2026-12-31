@@ -1,0 +1,7 @@
+{
+  "channel": "@ChessMateAI",
+  "visibility": "public",
+  "per_day": 1,
+  "google_client_id": "132252089383-r4mkhojv866gf6mrf7kmcsansl30d5hd.apps.googleusercontent.com",
+  "release_windows_utc": [["12:30", "15:30"], ["16:30", "19:30"], ["22:30", "24:30"]]
+}

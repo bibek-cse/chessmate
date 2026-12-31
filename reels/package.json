@@ -1,0 +1,6 @@
+{
+  "name": "chessmate-reels", "private": true, "type": "module",
+  "description": "Makes the ChessMate AI puzzle reels",
+  "scripts": {"pick": "node pick.mjs out/story.json", "render": "node render.mjs out/story.json out/reel.mp4"},
+  "dependencies": {"three": "0.188.0", "playwright-core": "^1.50.0", "@fontsource/anton": "^5.0.0", "@fontsource/inter": "^5.0.0"}
+}
