@@ -1,0 +1,224 @@
+"""YouTube for the chess reels.
+    python3 reels/youtube.py connect            sign in once with google.com/device (Connect YouTube workflow)
+    python3 reels/youtube.py brand              put the logo banner and the description on the channel
+    python3 reels/youtube.py ready              exit code 0 when a channel is connected
+    python3 reels/youtube.py upload out/story.json out/reel.mp4 [private|unlisted|public]
+The sign-in is stored encrypted on the yt-login branch. It is useless without the YT_CLIENT_SECRET repository secret."""
+import base64, hashlib, json, os, random, subprocess, sys, tempfile, time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CFG = json.loads((HERE / "config.json").read_text())
+HANDLE, CLIENT = CFG["channel"].strip(), CFG["google_client_id"]
+SCOPE = "https://www.googleapis.com/auth/youtube"          # what Google's device sign-in allows; it covers uploads
+LOGIN, FILE, LOG = "yt-login", "youtube-login.enc", "reels-log"
+REF = "Puzzle reference: "                                 # finds a reel on the channel again
+
+
+def stop(msg):
+    sys.exit("::error::" + msg)
+
+
+# ---------- small files on their own branches, so the app and its website are never touched ----------
+def git(*a, cwd=None, check=True):
+    return subprocess.run(["git", *a], cwd=cwd, check=check, capture_output=True)
+
+
+def read_branch(branch, name):
+    if git("fetch", "-q", "--depth", "1", "origin", branch, check=False).returncode:
+        return None
+    r = git("show", f"FETCH_HEAD:{name}", check=False)
+    return r.stdout if r.returncode == 0 else None
+
+
+def write_branch(branch, files, message):
+    with tempfile.TemporaryDirectory() as d:
+        for name, data in files.items():
+            Path(d, name).write_bytes(data)
+        git("init", "-q", "-b", branch, cwd=d)
+        git("add", "-A", cwd=d)
+        git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit", "-qm", message, cwd=d)
+        if git("push", "-qf", f"https://x-access-token:{os.environ['GH_TOKEN']}@github.com/{os.environ['GITHUB_REPOSITORY']}", branch, cwd=d, check=False).returncode:
+            stop(f"Could not save to the {branch} branch")   # never prints the address: it holds a token
+
+
+def load_log():
+    return json.loads(read_branch(LOG, "log.json") or b"[]")
+
+
+def save_log(log, message):
+    write_branch(LOG, {"log.json": (json.dumps(log, indent=1, ensure_ascii=False) + "\n").encode()}, message)
+
+
+# ---------- sign-in ----------
+def box(secret):
+    from cryptography.fernet import Fernet
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(("chessmate|" + secret).encode()).digest()))
+
+
+def client_secret():
+    s = os.environ.get("YT_CLIENT_SECRET", "").strip()
+    return s or stop("Add the YT_CLIENT_SECRET repository secret first (reels/README.md)")
+
+
+def service(refresh, secret):
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    return build("youtube", "v3", cache_discovery=False, credentials=Credentials(
+        None, refresh_token=refresh, token_uri="https://oauth2.googleapis.com/token", client_id=CLIENT, client_secret=secret, scopes=[SCOPE]))
+
+
+def verify(api):
+    """Refuses every channel except the one in config.json."""
+    if not HANDLE.startswith("@"):
+        stop("Set the channel in reels/config.json first, for example \"@yourchannel\"")
+    ids = lambda **q: {c["id"] for c in api.channels().list(part="id", **q).execute().get("items", [])}
+    want = ids(forHandle=HANDLE)
+    if len(want) != 1 or want != ids(mine=True):
+        stop(f"That sign-in is not {HANDLE}. Run Connect YouTube again and choose {HANDLE}.")
+
+
+def connect():
+    import requests
+    secret = client_secret()
+    if not HANDLE.startswith("@"):
+        stop("Set the channel in reels/config.json first, for example \"@yourchannel\"")
+    r = requests.post("https://oauth2.googleapis.com/device/code", data=dict(client_id=CLIENT, scope=SCOPE), timeout=30)
+    if r.status_code != 200:
+        stop(f"Google refused the sign-in request ({r.status_code})")
+    d = r.json()
+    line = f"Open {d.get('verification_url', 'https://www.google.com/device')} and type the code  {d['user_code']}  then choose {HANDLE} and allow."
+    print("\n" + "=" * 70 + f"\n{line}\n" + "=" * 70 + "\n", flush=True)
+    write_branch(LOGIN, {"CODE.txt": (line + "\n").encode()}, "Waiting for YouTube sign-in")
+    end, wait = time.time() + min(int(d.get("expires_in", 1800)), 1500), int(d.get("interval", 5))
+    while time.time() < end:
+        time.sleep(wait)
+        t = requests.post("https://oauth2.googleapis.com/token", timeout=30, data=dict(client_id=CLIENT, client_secret=secret, device_code=d["device_code"], grant_type="urn:ietf:params:oauth:grant-type:device_code")).json()
+        if "refresh_token" in t:
+            break
+        if t.get("error") == "slow_down":
+            wait += 5
+        elif t.get("error") != "authorization_pending":
+            write_branch(LOGIN, {"CODE.txt": b"Sign-in failed. Run Connect YouTube again.\n"}, "YouTube sign-in failed")
+            stop(f"Sign-in failed: {t.get('error')}")
+    else:
+        write_branch(LOGIN, {"CODE.txt": b"The code expired. Run Connect YouTube again.\n"}, "YouTube sign-in expired")
+        stop("The code expired before it was used. Run the workflow again.")
+    verify(service(t["refresh_token"], secret))
+    write_branch(LOGIN, {FILE: box(secret).encrypt(t["refresh_token"].encode()), "CODE.txt": f"Connected to {HANDLE}.\n".encode()}, "YouTube connected")
+    print(f"Connected to {HANDLE}. The daily reel can start.")
+
+
+def login():
+    secret, blob = client_secret(), read_branch(LOGIN, FILE)
+    if not blob:
+        stop("Run the Connect YouTube workflow first (reels/README.md)")
+    return service(box(secret).decrypt(blob).decode(), secret)
+
+
+ABOUT = """Can you find the mate? A new chess puzzle every day: pick A, B or C before the timer ends, then watch the answer.
+
+ChessMate AI is a free chess trainer that picks puzzles for your level, from 500 to 3000+. Every answer is checked with Stockfish.
+
+New puzzle every day. Subscribe and train your eye."""
+
+
+def brand():
+    """Banner always; description and keywords only where the channel has none. YouTube has no way to set the profile picture here."""
+    from googleapiclient.http import MediaFileUpload
+    api = login()
+    verify(api)
+    url = api.channelBanners().insert(media_body=MediaFileUpload(str(HERE / "brand" / "banner.png"), mimetype="image/png")).execute()["url"]
+    c = api.channels().list(part="brandingSettings", mine=True).execute()["items"][0]
+    b = c.get("brandingSettings", {})
+    ch = b.setdefault("channel", {})
+    ch["description"] = ch.get("description") or ABOUT
+    ch["keywords"] = ch.get("keywords") or 'chess "chess puzzle" checkmate "mate in 2" "mate in 3" "chess tactics" "learn chess" "chess shorts"'
+    b["image"] = {"bannerExternalUrl": url}
+    api.channels().update(part="brandingSettings", body={"id": c["id"], "brandingSettings": b}).execute()
+    print("The channel has its banner and description.")
+
+
+# ---------- upload ----------
+def release(log, now=None, rnd=random):
+    """A different public time every day: a random minute in the next free window, at least 2 hours after any other reel."""
+    now = now or datetime.now(timezone.utc)
+    taken = [datetime.fromisoformat(x["public_at"]) for x in log if x.get("public_at")]
+    mins = lambda s: int(s[:2]) * 60 + int(s[3:])
+    free = []
+    for day in range(3):
+        base = (now + timedelta(days=day)).replace(hour=0, minute=0, second=0, microsecond=0)
+        for a, b in CFG["release_windows_utc"]:
+            t = base + timedelta(minutes=rnd.randint(mins(a), mins(b)))
+            if t > now + timedelta(minutes=30) and all(abs(t - x) >= timedelta(hours=2) for x in taken):
+                free.append(t)
+        if free:
+            return rnd.choice(free)
+    return now + timedelta(days=3)
+
+
+def body(story, visibility, when=None):
+    yt = story["yt"]
+    if len(yt["title"]) > 100 or any(c in yt["title"] + yt["description"] for c in "<>"):
+        stop("The title or description needs a look")
+    status = {"privacyStatus": visibility, "selfDeclaredMadeForKids": False}
+    if when:
+        status.update(privacyStatus="private", publishAt=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return {"snippet": {"title": yt["title"], "description": yt["description"], "tags": yt["tags"], "categoryId": "20", "defaultLanguage": "en", "defaultAudioLanguage": "en"}, "status": status}
+
+
+def on_channel(api, pid):
+    """The video id if this puzzle is already up, so a retried run never posts twice."""
+    up = api.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    try:
+        items = api.playlistItems().list(part="snippet", playlistId=up, maxResults=50).execute().get("items", [])
+    except Exception as e:                                 # a brand-new channel has no uploads list yet
+        if getattr(getattr(e, "resp", None), "status", 0) != 404:
+            raise
+        return None
+    return next((i["snippet"]["resourceId"]["videoId"] for i in items if (REF + pid) in i["snippet"]["description"].splitlines()), None)
+
+
+def upload(story_file, video, visibility=""):
+    from googleapiclient.http import MediaFileUpload
+    story, visibility = json.loads(Path(story_file).read_text()), visibility or CFG["visibility"]
+    if visibility not in ("private", "unlisted", "public"):
+        stop("Visibility must be private, unlisted or public")
+    api, log = login(), load_log()
+    verify(api)
+    vid, when = on_channel(api, story["id"]), None
+    if vid:
+        print("Already on the channel:", vid)
+    else:
+        when = release(log) if visibility == "public" else None
+        try:
+            vid = api.videos().insert(part="snippet,status", body=body(story, visibility, when), notifySubscribers=visibility == "public",
+                                      media_body=MediaFileUpload(video, mimetype="video/mp4", resumable=True)).execute(num_retries=3)["id"]
+        except Exception as e:
+            if "uploadLimitExceeded" in str(e) or "quotaExceeded" in str(e):
+                stop("YouTube's daily upload limit is reached. The same puzzle is tried again on the next run.")
+            raise
+    if all(x["id"] != story["id"] for x in log):
+        log.append({"id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
+        save_log(log, "Reel " + story["id"])
+    done = f"https://youtube.com/shorts/{vid}" + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")
+    print(done)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(f"## {story['yt']['title']}\n\n{done}\n")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "connect":
+        connect()
+    elif cmd == "brand":
+        brand()
+    elif cmd == "ready":
+        sys.exit(0 if HANDLE.startswith("@") and os.environ.get("YT_CLIENT_SECRET", "").strip() and read_branch(LOGIN, FILE) else 1)
+    elif cmd == "log":
+        print(json.dumps(load_log()))
+    elif cmd == "upload":
+        upload(*sys.argv[2:5])
+    else:
+        sys.exit(__doc__)

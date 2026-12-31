@@ -1,0 +1,64 @@
+name: Chess reel
+# Every day: pick a new puzzle, film it, write its music and post it to YouTube. Settings: reels/config.json.
+# By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
+on:
+  schedule: [{cron: "17 6 * * *"}]
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "Post to YouTube"
+        type: choice
+        options: ["no, only make the video", private, unlisted, public]
+        default: "no, only make the video"
+      puzzle:
+        description: "Puzzle id (empty = the next new one)"
+        default: ""
+permissions: {contents: write, actions: write}
+concurrency: {group: chess-reel}
+env: {GH_TOKEN: "${{ github.token }}"}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: {runs: "${{ steps.go.outputs.runs }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep the schedule alive
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reels.yml/enable" || true
+      - id: go
+        name: Is the channel connected?
+        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", EVENT: "${{ github.event_name }}"}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then echo 'runs=[1]' >> "$GITHUB_OUTPUT"
+          elif python3 reels/youtube.py ready; then echo "runs=$(jq -c '[range(1; ([.per_day, 5] | min) + 1)]' reels/config.json)" >> "$GITHUB_OUTPUT"
+          else echo "::notice::YouTube is not connected yet, so there is no daily reel. See reels/README.md."; echo 'runs=[]' >> "$GITHUB_OUTPUT"; fi
+  reel:
+    needs: plan
+    if: needs.plan.outputs.runs != '[]'
+    strategy: {max-parallel: 1, fail-fast: false, matrix: {n: "${{ fromJSON(needs.plan.outputs.runs) }}"}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core
+      - run: pip install -q numpy scipy cryptography google-api-python-client google-auth
+      - run: npm ci --prefix reels --no-audit --no-fund
+      - name: Pick a new puzzle
+        env: {PUZZLE: "${{ inputs.puzzle }}"}
+        run: mkdir -p out && python3 reels/youtube.py log > out/log.json && node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
+      - name: Write the music
+        run: python3 reels/score.py out/story.json out/music.wav
+      - name: Film the reel
+        run: node reels/render.mjs out/story.json out/reel.mp4 out/music.wav
+      - name: Check the finished file
+        run: python3 reels/check.py out/story.json out/reel.mp4
+      - uses: actions/upload-artifact@v4
+        with: {name: "chess-reel-${{ matrix.n }}", path: "out/reel.mp4\nout/story.json", retention-days: 30}
+      - name: Post to YouTube
+        if: github.event_name == 'schedule' || !startsWith(inputs.post, 'no')
+        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", POST: "${{ inputs.post }}"}
+        run: python3 reels/youtube.py upload out/story.json out/reel.mp4 "$POST"
