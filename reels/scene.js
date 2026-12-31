@@ -13,13 +13,13 @@ const AMB='#F0BE4E',RED='#FF4B33',BLU='#7FD4FF',GRN='#9BE28A',INK='#EDF1F8';
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;
 const S=new T.Scene();S.background=new T.Color(0x080d16);S.fog=new T.Fog(0x080d16,12,30);
-S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const ENV=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; // reflections only on the pieces: on a computer without a graphics card they cost half the time
 const C=new T.PerspectiveCamera(30,W/H,.1,120);
 const key=new T.SpotLight(0xffe7c4,1,0,.62,.7,0);key.position.set(-5,13,4);key.target.position.set(.5,0,0);key.castShadow=true;
 key.shadow.mapSize.set(2048,2048);key.shadow.camera.near=4;key.shadow.camera.far=30;key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=3;
 const rim=new T.DirectionalLight(0x8fd4ff,1);rim.position.set(6,5,-9);
 const rim2=new T.DirectionalLight(0xffa860,1);rim2.position.set(-9,3,-2);
-const amb=new T.HemisphereLight(0xffffff,0x223333,1);S.add(key,key.target,rim,rim2,amb);
+const amb=new T.HemisphereLight(0xe2eaff,0x223344,1);S.add(key,key.target,rim,rim2,amb);
 
 // ---------- board
 const std=(c,r,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -49,7 +49,7 @@ for(let i=0;i<5;i++){const g=new T.BoxGeometry(.1,.1,.15);g.translate(.235,1.1,0
  g.computeVertexNormals();G.n=[lathe([...base(.35),[.001,.25]]),g];
  for(const z of[-1,1]){const e=new T.SphereGeometry(.03,10,8);e.translate(.13,.97,z*.125);G.n.push(e)}
  for(let i=0;i<5;i++){const e=new T.SphereGeometry(.07,12,8);e.scale(.8,1,.7);const t=i/4;e.translate(lerp(-.31,-.13,t*t),lerp(.5,1.1,t),0);G.n.push(e)}}
-const matW=std(0xecd9b0,.36),matB=std(0x14181b,.26,.1);
+const matW=std(0xecd9b0,.36),matB=std(0x14181b,.26,.1);matW.envMap=matB.envMap=ENV;
 const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 const gTex={};for(const c of'wb')for(const t in glyph){const v=document.createElement('canvas');v.width=v.height=256;const x=v.getContext('2d');x.font='226px "DejaVu Sans"';x.textAlign='center';x.textBaseline='alphabetic';x.lineJoin='round';
  const m=x.measureText(glyph[t]),y=128+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;x.lineWidth=16;x.strokeStyle=c=='w'?'#10201f':'#e9e2d0';x.strokeText(glyph[t]+'\uFE0E',128,y);x.fillStyle=c=='w'?'#fffaf0':'#11161a';x.fillText(glyph[t]+'\uFE0E',128,y);
@@ -199,9 +199,10 @@ function overlay(f){const fl=flat(f);
   txt('Follow for the next one',540,1372,46,{font:'Inter',w:600,al:'center',a:e,col:AMB})}
 }
 
+let kept='';const[keep,keepx]=mk(W,H);
 window.draw=f=>{
  const c=setCam(f),fl=flat(f);
- key.intensity=lerp(2.05,1.6,fl);rim.intensity=lerp(1.0,0,fl);rim2.intensity=lerp(.8,0,fl);amb.intensity=lerp(.06,1.5,fl);S.environmentIntensity=lerp(.15,.35,fl);
+ key.intensity=lerp(2.05,1.6,fl);rim.intensity=lerp(1.0,0,fl);rim2.intensity=lerp(.8,0,fl);amb.intensity=lerp(.16,2.25,fl);matW.envMapIntensity=matB.envMapIntensity=.15;
  
  const far=c[5];S.fog.near=far+2;S.fog.far=far+lerp(15,40,fl);
  for(const id in P){const p=P[id],s=piece(p,f);let sc=1-fl;p.h.visible=s.vis&&sc>.02;p.h.position.set(s.x,s.y,s.z);p.h.rotation.set(s.rx,0,s.rz);p.h.scale.set(1,Math.max(.02,sc),1);
@@ -212,6 +213,10 @@ window.draw=f=>{
  {const u=eo(pr(f,MT,MT+12)),a=BEAM&&f>=MT&&f<RC?1-ss(pr(f,RC-14,RC)):0;beams.forEach((m,i)=>{m.visible=a>0;if(!a)return;const L=BEAM.L*u||.001;m.scale.set(L,i?.8:.7,1);m.rotation.order='YXZ';m.rotation.y=BEAM.r;m.position.set(BEAM.x+Math.cos(BEAM.r)*L/2,i?.03:.55,BEAM.z-Math.sin(BEAM.r)*L/2);m.material.opacity=a*(.7+.15*Math.sin(f*.9))})}
  for(let i=0;i<dN;i++){dp[i*3]=(rnd(i)-.5)*13+Math.sin(f*.008+i)*.5;dp[i*3+1]=((rnd(i+500)*4+f*.004*(1+rnd(i+9)))%4)+.1;dp[i*3+2]=(rnd(i+900)-.5)*13}
  dg.attributes.position.needsUpdate=true;dust.visible=fl<.3;dust.material.opacity=.45*(1-fl);
+ // the flat board stands still most of the time: draw it once and reuse the picture
+ X.globalAlpha=1;X.globalCompositeOperation='source-over';
+ const still=fl===1?[trail.map(m=>m.visible?m.material.opacity.toFixed(3):0),C.position.toArray(),Object.values(P).map(p=>p.sp.visible?[p.sp.position.x.toFixed(3),p.sp.position.z.toFixed(3)]:0)].join():'';
+ if(still&&still===kept)X.drawImage(keep,0,0);else{
  R.render(S,C);
  X.globalAlpha=1;X.globalCompositeOperation='source-over';X.drawImage(R.domElement,0,0);
  const cine=1-fl;
@@ -221,6 +226,7 @@ window.draw=f=>{
  {const g=X.createRadialGradient(540,880,520,540,900,1250);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${lerp(.72,.35,fl)})`);X.fillStyle=g;X.fillRect(0,0,W,H)}
  {const a=Math.max(ss(pr(f,0,1))*0,(1-fl))*.62;const g=X.createLinearGradient(0,120,0,720);g.addColorStop(0,`rgba(6,10,18,${a})`);g.addColorStop(1,'rgba(6,10,18,0)');X.fillStyle=g;X.fillRect(0,0,W,720)}
  for(const[t,p]of[[SL,.75],[MT,.45]]){const d=f-t;if(d>=0&&d<9){X.fillStyle=`rgba(255,236,200,${p*Math.pow(1-d/9,2)})`;X.fillRect(0,0,W,H)}}
+ kept=still;if(still)keepx.drawImage(o,0,0)}
  overlay(f);
  X.globalCompositeOperation='overlay';const ox=Math.floor(rnd(f)*540),oy=Math.floor(rnd(f+77)*960);for(const a of[0,1])for(const b of[0,1])X.drawImage(gr,a*1080-ox*2,b*1920-oy*2,1080,1920);X.globalCompositeOperation='source-over';
  return o.toDataURL('image/jpeg',.93)};
