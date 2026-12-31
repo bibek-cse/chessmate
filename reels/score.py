@@ -182,6 +182,9 @@ if STYLE == 'memory-reboot':
     if len(bed) != N or not bed.any():
         raise ValueError('Memory Reboot clip is silent or too short')
     bed[:SR//4] *= np.linspace(0, 1, SR//4)[:, None]
+    # Leave room for countdown ticks, then bring the beat back for the solution.
+    bed *= curve([(0,1),(288,1),(300,.58),(450,.58),(466,1),
+                  (SL-12,1),(SL-3,.66),(SL,1),(MT-12,1),(MT,.7),(MT+12,1),(TOT,1)])[:,None]
     music = bed * (0.8 * np.sqrt(np.mean(music**2) / np.mean(bed**2)))
 elif TR:
     raw=subprocess.run(['ffmpeg','-v','error','-i',str(Path(__file__).parent/'music'/TR['file']),'-af',f"aresample={SR},asetrate={int(SR*TR['speed'])},aresample={SR}",'-ac','2','-f','f32le','-'],check=True,capture_output=True).stdout
@@ -216,4 +219,4 @@ fx=dry+np.stack([fftconvolve(wet[:,c],ir[:,c])[:N] for c in(0,1)],1)*.4
 def fin(x,name,drive):
     x=sosfilt(butter(2,27/(SR/2),'high',output='sos'),x,axis=0);x=np.tanh(x*drive/np.percentile(abs(x),99.8));x[-int(.7*SR):]*=np.linspace(1,0,int(.7*SR))[:,None]**1.5
     wavfile.write(name,SR,(x/abs(x).max()*.95*32767).astype(np.int16))
-fin(music*1.0+fx*.6,sys.argv[2],.95);
+fin(fx if STYLE == 'shorts-app' else music + fx*.6, sys.argv[2], .95)

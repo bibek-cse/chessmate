@@ -28,6 +28,10 @@ From then on it runs by itself. Any other channel is refused.
 
 ## Music
 
+Scheduled posts include the mixed audio inside the MP4. The mix lowers Memory Reboot during the countdown and restores it for the solution. YouTube's upload API cannot select a Shorts library sound or apply its in-app licensing.
+
+To use the Shorts sound picker, run **Actions → Chess reel → Run workflow → no, export for Shorts Add sound**. Download `reel.mp4` from the run artifact and import it into YouTube Shorts. Tap **Add sound** and search for Memory Reboot or choose a trending track available to your account. The export keeps only the chess effects and does not auto-post. When possible, align the beat with the first move at 27.67 seconds. This manual export does not reserve the puzzle in the automatic upload log.
+
 The default in `config.json` is `"music": "memory-reboot"`. The renderer uses `music/memory-reboot.ogg` at its original speed with countdown and move effects. The clip starts at 3:39.55 in the supplied ultra-slowed edit, so the beat returns at the first winning move. Use a 50-second stereo clip to cover mates in 2 through 5.
 
 Set `"music": "rotate"` to restore the previous selection. If the clip is missing, the picker also uses this rotation and credits only the selected track.

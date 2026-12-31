@@ -213,6 +213,8 @@ def on_channel(api, pid):
 def upload(story_file, video, visibility=""):
     from googleapiclient.http import MediaFileUpload
     story, visibility = json.loads(Path(story_file).read_text()), visibility or CFG["visibility"]
+    if story.get("music") == "shorts-app":
+        stop("Effects-only export: choose Add sound in the YouTube Shorts app before posting.")
     if visibility not in ("private", "unlisted", "public"):
         stop("Visibility must be private, unlisted or public")
     api, log = login(), load_log()

@@ -8,7 +8,7 @@ on:
       post:
         description: "Post to YouTube"
         type: choice
-        options: ["no, only make the video", private, unlisted, public]
+        options: ["no, only make the video", "no, export for Shorts Add sound", private, unlisted, public]
         default: "no, only make the video"
       puzzle:
         description: "Puzzle id (empty = the next new one)"
@@ -58,7 +58,9 @@ jobs:
         if: steps.room.outputs.ok
       - name: Pick a new puzzle
         if: steps.room.outputs.ok
-        env: {PUZZLE: "${{ inputs.puzzle }}"}
+        env:
+          PUZZLE: "${{ inputs.puzzle }}"
+          SHORTS_APP: "${{ inputs.post == 'no, export for Shorts Add sound' }}"
         run: mkdir -p out && python3 reels/youtube.py log > out/log.json && node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
       - name: Write the music
         if: steps.room.outputs.ok

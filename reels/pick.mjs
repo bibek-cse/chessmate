@@ -138,7 +138,9 @@ const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); 
 export function dress(s, log = [], preference = preferredMusic) {
   const r = seeded(s.id + log.length), last = k => log.slice(-k).map(x => x.music), tracks = LIB.tracks.filter(t => !last(LIB.tracks.length - 4).includes(t.title));
   const styles = STYLES.filter(([k]) => k === 'slowed' ? last(1)[0] !== k : !last(3).includes(k));
-  if (preference === 'memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) {
+  if (preference === 'shorts-app') {
+    s.music = 'shorts-app';
+  } else if (preference === 'memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) {
     s.music = preference;
     s.yt.description = s.yt.description.replace('\n\n#chess', '\n\nMusic: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz.\n\n#chess');
   } else s.music = r() < .55 ? weighted(styles, r()) : tracks[Math.floor(r() * tracks.length)].title;
@@ -169,7 +171,7 @@ export async function choose(used, wanted = '') {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , OUT = 'out/story.json', LOG = '', ID = ''] = process.argv, log = LOG && existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : [];
-  const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title)); dress(s, log);
+  const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title)); dress(s, log, process.env.SHORTS_APP === 'true' ? 'shorts-app' : preferredMusic);
   s.yt.title = [...s.yt.titles.slice(s.yt.start), ...s.yt.titles.slice(0, s.yt.start)].find(t => !last.has(t)) || s.yt.titles[s.yt.start];
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(s, null, 1));
   console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + '  (' + o.eval + ')'}`)); console.log(` ${s.yt.title}\n music: ${s.music}, board: ${s.look}`);

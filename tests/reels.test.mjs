@@ -56,3 +56,9 @@ assert y.box('a').decrypt(y.box('a').encrypt(b'token')) == b'token'
 print('ok')`;
   assert.match(execFileSync('python3', ['-c', py], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }), /ok/);
 });
+
+test('Shorts app export leaves the music slot and credit for YouTube', () => {
+  const s = dress({id: 'app', yt: {description: 'a\n\n#chess'}}, [], 'shorts-app');
+  assert.equal(s.music, 'shorts-app');
+  assert.equal(s.yt.description, 'a\n\n#chess');
+});
