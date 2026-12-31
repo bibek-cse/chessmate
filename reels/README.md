@@ -6,7 +6,7 @@ Every day GitHub makes one new puzzle reel (1080 × 1920, about 45 seconds) and 
 
 ## Connect the channel once (5 minutes, on a phone)
 
-1. Open [the Google sign-in client](https://console.cloud.google.com/auth/clients/132252089383-r4mkhojv866gf6mrf7kmcsansl30d5hd.apps.googleusercontent.com?project=newsinshorts-518403) (the same one NewsInShorts uses). Tap **ⓘ**, then **+ Add secret**, and copy the new `GOCSPX-…` code.
+1. Open [the Google sign-in client](https://console.cloud.google.com/auth/clients/606702158512-mocj9es3er44cj5s2d661v5erduei0hs.apps.googleusercontent.com?project=chessmate-ai-519420) in the ChessMate AI project. Tap **ⓘ**, then **+ Add secret**, and copy the new `GOCSPX-…` code.
 2. [Add a repository secret](https://github.com/bibek-cse/chessmate/settings/secrets/actions/new) named `YT_CLIENT_SECRET` and paste the code there. Never put it in a chat, an issue or a file.
 3. Run [Connect YouTube](https://github.com/bibek-cse/chessmate/actions/workflows/connect-youtube.yml). Its log shows a short code. Type it at [google.com/device](https://www.google.com/device), choose **ChessMate AI** and allow. Google may say the app is unverified: tap **Advanced** and continue.
 
