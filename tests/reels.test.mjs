@@ -17,10 +17,23 @@ test('a reel plan is legal, timed and has one right answer', async () => {
   } finally { fish.quit(); }
   assert.ok(n >= 10, n + ' plans');
 });
+test('Memory Reboot takes priority on consecutive reels when installed', () => {
+  assert.equal(cfg.music, 'memory-reboot');
+  const installed = existsSync(new URL('../reels/music/memory-reboot.ogg', import.meta.url));
+  const log = [];
+  for (let i = 0; i < 4; i++) {
+    const s = dress({id: 'm' + i, yt: {description: 'a\n\n#chess'}}, log);
+    assert.equal(s.music === 'memory-reboot', installed);
+    assert.equal(s.yt.description.includes('Memory Reboot'), installed);
+    assert.notEqual(s.look, log.at(-1)?.look);
+    log.push(s);
+  }
+});
+
 test('music and boards keep changing, and every licensed track is credited', () => {
   const log = [], seen = new Set(); for (const t of LIB.tracks) assert.ok(existsSync(new URL('../reels/music/' + t.file, import.meta.url)), t.file);
   for (let i = 0; i < 80; i++) {
-    const s = dress({ id: 'x' + i, yt: { description: 'a\n\n#chess' } }, log), t = LIB.tracks.find(t => t.title === s.music);
+    const s = dress({ id: 'x' + i, yt: { description: 'a\n\n#chess' } }, log, 'rotate'), t = LIB.tracks.find(t => t.title === s.music);
     assert.notEqual(s.music, log.at(-1)?.music); assert.notEqual(s.look, log.at(-1)?.look); assert.equal(s.yt.description.includes('CC BY 4.0'), !!t); seen.add(s.music); log.push({ music: s.music, look: s.look });
   }
   assert.ok(seen.size > 15, seen.size + ' sounds in 80 reels'); assert.ok(log.filter(x => x.music === 'slowed').length > 8);

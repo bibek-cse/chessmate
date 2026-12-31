@@ -130,15 +130,18 @@ export function words(s, rnd = seeded(s.id)) {
   return { titles, start: Math.floor(rnd() * titles.length), tags, description: [`${s.sideName} to move and mate in ${s.n}. Comment A, B or C before the timer ends!`, '', `Answer: ${s.answer} (pause before you read on)`, `Solution: ${s.solution}`, `The idea: ${s.idea.title.toLowerCase()}. ${s.idea.text}`, '', src, 'Checked with Stockfish. Made by ChessMate AI, a free chess trainer that picks puzzles for your level.', '', '#chess #chesspuzzle #checkmate #chesstactics #shorts', '', `Puzzle reference: ${s.id}`].join('\n') };
 }
 
-// ---------- music and board colours: always different from the last reels ----------
-// 'slowed' (deep, heavy reverb) is the default sound and comes up most often. The tracks are Kevin MacLeod's, CC BY 4.0, slowed down.
+// Keep the board rotation independent of the channel's preferred soundtrack.
+const preferredMusic = JSON.parse(readFileSync(at('reels/config.json'), 'utf8')).music;
 export const LIB = JSON.parse(readFileSync(at('reels/music/tracks.json'), 'utf8'));
 const STYLES = [['slowed', 5], ['phonk', 2.5], ['epic', 1.5], ['piano', 1.5]], LOOKS = [['slate', 4], ['emerald', 2], ['walnut', 2], ['violet', 1.5]];
 const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); return list.find(b => (x -= b[1]) <= 0)[0]; };
-export function dress(s, log = []) {
+export function dress(s, log = [], preference = preferredMusic) {
   const r = seeded(s.id + log.length), last = k => log.slice(-k).map(x => x.music), tracks = LIB.tracks.filter(t => !last(LIB.tracks.length - 4).includes(t.title));
   const styles = STYLES.filter(([k]) => k === 'slowed' ? last(1)[0] !== k : !last(3).includes(k));
-  s.music = r() < .55 ? weighted(styles, r()) : tracks[Math.floor(r() * tracks.length)].title;
+  if (preference === 'memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) {
+    s.music = preference;
+    s.yt.description = s.yt.description.replace('\n\n#chess', '\n\nMusic: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz.\n\n#chess');
+  } else s.music = r() < .55 ? weighted(styles, r()) : tracks[Math.floor(r() * tracks.length)].title;
   s.look = weighted(LOOKS.filter(([k]) => k !== log.at(-1)?.look), r());
   if (LIB.tracks.some(t => t.title === s.music)) s.yt.description = s.yt.description.replace('\n\n#chess', `\n\nMusic: "${s.music}" by ${LIB.artist}, slowed and edited. ${LIB.licence} ${LIB.link}\n\n#chess`);
   return s;

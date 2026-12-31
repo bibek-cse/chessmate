@@ -173,7 +173,17 @@ rv=np.stack([fftconvolve(send[:,c],ir[:,c])[:N] for c in(0,1)],1)*(.3+.7*duck)[:
 MIX=dict(pads=pads*.62,lead=lead*1.25,bell=bell*.34,bass=np.stack([bass*curve([(0,1.15),(689,1.15),(691,0),(SL-.5,0),(SL,1.2),(TOT,1.1)])]*2,1)*.92,drums=dr*.95,verb=rv*curve([(0,.24),(700,.24),(812,.32),(SL-1,.3),(SL,.55),(EN,.5),(TOT,.4)])[:,None],dust=np.stack([cr]*2,1),extra=ex*.8)
 music=sum(MIX.values())
 LIB=json.load(open(Path(__file__).parent/'music'/'tracks.json'));TR=next((t for t in LIB['tracks'] if t['title']==STYLE),None)
-if TR:
+if STYLE == 'memory-reboot':
+    # The source already has reverb and a drop at frame 830. Preserve its tempo.
+    clip = Path(__file__).parent / 'music' / 'memory-reboot.ogg'
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(clip), '-ar', str(SR),
+                          '-ac', '2', '-f', 'f32le', '-'], check=True, capture_output=True).stdout
+    bed = np.frombuffer(raw, np.float32).reshape(-1, 2)[:N].astype(float)
+    if len(bed) != N or not bed.any():
+        raise ValueError('Memory Reboot clip is silent or too short')
+    bed[:SR//4] *= np.linspace(0, 1, SR//4)[:, None]
+    music = bed * (0.8 * np.sqrt(np.mean(music**2) / np.mean(bed**2)))
+elif TR:
     raw=subprocess.run(['ffmpeg','-v','error','-i',str(Path(__file__).parent/'music'/TR['file']),'-af',f"aresample={SR},asetrate={int(SR*TR['speed'])},aresample={SR}",'-ac','2','-f','f32le','-'],check=True,capture_output=True).stdout
     x=np.frombuffer(raw,np.float32).reshape(-1,2).astype(float);h=SR//20;e=np.array([np.sqrt((x[i:i+h]**2).mean()) for i in range(0,len(x)-h,h)])+1e-4
     # its strongest moment: loud afterwards, calmer before, starting on a hit, with enough music on both sides

@@ -28,9 +28,11 @@ From then on it runs by itself. Any other channel is refused.
 
 ## Music
 
-Every reel sounds different from the one before. The strongest moment always lands on the winning move.
+The default in `config.json` is `"music": "memory-reboot"`. The renderer uses `music/memory-reboot.ogg` at its original speed with countdown and move effects. The clip starts at 3:39.55 in the supplied ultra-slowed edit, so the beat returns at the first winning move. Use a 50-second stereo clip to cover mates in 2 through 5.
 
-- **Original music**, written new for each puzzle: `slowed` (deep bass and heavy reverb, the default), `phonk`, `epic` and `piano`.
+Set `"music": "rotate"` to restore the previous selection. If the clip is missing, the picker also uses this rotation and credits only the selected track.
+
+- **Original music**, written new for each puzzle: `slowed` (deep bass and heavy reverb), `phonk`, `epic` and `piano`.
 - **20 licensed tracks** by Kevin MacLeod in `music/`, slowed down. Licence: CC BY 4.0, which allows editing and monetised videos with credit. The credit goes into the description by itself.
 
 Do not add songs from YouTube or from the Shorts sound library here. YouTube licenses those only inside its own app, so a copy in the video file can be claimed or removed. To add a track, use one whose licence allows editing, commercial use and sharing the file, and list it in `music/tracks.json`.
@@ -49,4 +51,4 @@ The encrypted sign-in is on the `yt-login` branch and the list of posted puzzles
 
 Try it on a computer (Node 22, Python with numpy and scipy, ffmpeg, Chrome): `npm ci --prefix reels`, then `node reels/pick.mjs out/story.json`, `python3 reels/score.py out/story.json out/music.wav`, `node reels/render.mjs out/story.json out/reel.mp4 out/music.wav`.
 
-Puzzles: the app's own set and 5,000 more in `puzzles.json`, all from the Lichess database (CC0). Music: Kevin MacLeod, incompetech.com (CC BY 4.0). Fonts: Anton, Inter and Bricolage Grotesque (OFL). 3D: three.js (MIT).
+Puzzles: the app's own set and 5,000 more in `puzzles.json`, all from the Lichess database (CC0). Rotation library: Kevin MacLeod, incompetech.com (CC BY 4.0). Fonts: Anton, Inter and Bricolage Grotesque (OFL). 3D: three.js (MIT).

@@ -1,5 +1,6 @@
 {
   "channel": "@ChessMateAI",
+  "music": "memory-reboot",
   "visibility": "public",
   "per_day": [5, 10],
   "google_client_id": "606702158512-mocj9es3er44cj5s2d661v5erduei0hs.apps.googleusercontent.com",
