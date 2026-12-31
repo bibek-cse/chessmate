@@ -227,7 +227,7 @@ def upload(story_file, video, visibility=""):
     if vid:
         print("Already on the channel:", vid)
     else:
-        when = release(log) if visibility == "public" else None
+        when = None                                        # one-off branch: public at once
         try:
             vid = api.videos().insert(part="snippet,status", body=body(story, visibility, when), notifySubscribers=visibility == "public",
                                       media_body=MediaFileUpload(video, mimetype="video/mp4", resumable=True)).execute(num_retries=3)["id"]
