@@ -1,9 +1,6 @@
 name: Refresh ChessMate AI channel and existing puzzles
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['reels/refresh_existing.py']
 permissions: {contents: read}
 concurrency: {group: chess-reel}
 jobs:

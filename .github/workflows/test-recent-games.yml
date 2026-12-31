@@ -1,0 +1,23 @@
+name: Test recent chess games
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['reels/featured.json', 'reels/recent.mjs']
+permissions: {contents: read}
+jobs:
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --test --test-name-pattern="championship replays|broadcast importer" tests/reels.test.mjs
+      - name: Check public game feed without uploading
+        run: |
+          node --input-type=module <<'EOF'
+          import {recent} from './reels/recent.mjs';
+          const game = await recent([]);
+          console.log(game ? [game.event,game.white,game.black,game.source] : 'No eligible recent tactic. Local puzzles remain available.');
+          EOF

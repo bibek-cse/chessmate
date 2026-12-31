@@ -26,6 +26,12 @@ From then on it runs by itself. Any other channel is refused.
 - **Make one now:** [Chess reel](https://github.com/bibek-cse/chessmate/actions/workflows/reels.yml) → Run workflow. The video is kept on the run's page for 30 days, for example for Instagram.
 - **Stop:** open the same page, then ⋯ → Disable workflow.
 
+## Championship challenges
+
+The picker prioritizes unused games from `featured.json`, with an ordinary puzzle between features. Each score ends at the instructional moment. The three last half-moves are the real continuation. The two other choices are hypothetical variations. Use puzzle IDs `istanbul26-rapid-r13` or `istanbul26-blitz-final-g1` for previews. The renderer keeps the king standing and never calls a game continuation a forced mate.
+
+Once the features have run, every third slot checks the public Lichess broadcast feed for a finished game from the last 30 days. It looks for a check followed by a capture, checks the moves with chess.js, asks Stockfish for alternative lines and credits the game. If unavailable, it falls back to the existing puzzle pool. The feed test workflow has no YouTube access.
+
 ## Visual rotation
 
 Each new puzzle pairs one of ten boards with a classic, faceted prism, gold-trimmed regency or compact studio set. The picker skips the six most recent board palettes and the two most recent piece sets, then favors combinations absent from the last 20 uploads. The upload log saves `look` and `pieceSet`. Older stories without a piece set use classic pieces. Both camera views share the same colors.

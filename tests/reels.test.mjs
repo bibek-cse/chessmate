@@ -12,7 +12,7 @@ test('a reel plan is legal, timed and has one right answer', async () => {
       assert.equal(s.options.length, 3); assert.deepEqual(s.options.filter(o => o.answer).map(o => o.l), [s.answer]);
       for (const o of s.options.filter(o => !o.answer)) { const c = new Chess(s.fen); c.move(o.from + o.to); c.move(o.ref.from + o.ref.to); assert.ok(!c.isCheckmate() || o.why.includes('checkmate for ' + s.otherName)); }
       s.line.forEach((m, i) => assert.ok(!i || m.land >= s.line[i - 1].land + 40)); assert.equal(s.line.at(-1).land, s.t.mate);
-      for (const t of s.yt.titles) assert.ok(t.length <= 100 && !/[<>]|bibek/i.test(t)); assert.ok(!/bibek|[<>]/i.test(s.yt.description));
+      for (const t of s.yt.titles) assert.ok(t.length <= 100 && !/[<>]|bibek/i.test(t)); assert.ok(!/bibek|[<>]/i.test(s.yt.description.replace('https://bibek-cse.github.io/chessmate/', '')));
     }
   } finally { fish.quit(); }
   assert.ok(n >= 10, n + ' plans');
@@ -74,4 +74,33 @@ test('rotate board and piece designs across uploads, including older log entries
     log.push({look:s.look, pieceSet:s.pieceSet, music:s.music});
   }
   assert.equal(pairs.size,40);
+});
+
+import {featured, replay, choose} from '../reels/pick.mjs';
+import {position} from '../reels/recent.mjs';
+test('championship replays use game moves without claiming mate', async () => {
+  assert.equal((await choose([])).id,featured[0].id);
+  assert.equal((await choose([featured[0].id,'another'])).id,featured[1].id);
+  for (const g of featured) {
+    const s = replay(g);
+    assert.equal(s.options.find(o=>o.answer).san,s.line[0].san);
+    assert.equal(s.line.at(-1).land,s.t.mate);
+    assert.ok(s.yt.description.includes(g.source) && s.yt.description.includes('https://bibek-cse.github.io/chessmate/'));
+    assert.ok(!/checkmate|mate in/i.test(s.yt.description));
+    assert.ok(s.yt.titles[0].length<=100);
+  }
+  assert.equal(replay(featured[0]).solution,'17. Nxd5 exd5 18. Qxd7');
+  assert.equal(replay(featured[1]).solution,'32. e6 Rf8 33. e7');
+});
+
+test('broadcast importer rejects unfinished, duplicate and stale scores', () => {
+  const c = new Chess();
+  c.header('Event','Sample','White','Player A','Black','Player B','Date','2026.12.28','Result','1-0');
+  for(const move of 'Nf3 Nf6 b3 b6 Bb2 Bb7 h3 h6 a3 a6 Nc3 e6 g3 Be7 h4 g6 e4 d5 Bb5+ Nbd7 Bxd7+'.split(' ')) c.move(move);
+  const read=(g,used=[],date='2026-12-29')=>position(g,'Sample','example',used,Date.parse(date));
+  const item=read(c.pgn());
+  assert.ok(item.id.startsWith('live-'));
+  assert.equal(read(c.pgn(),[item.id]),undefined);
+  assert.equal(read(c.pgn().replaceAll('1-0','*')),undefined);
+  assert.equal(read(c.pgn(),[],'2027-02-01'),undefined);
 });

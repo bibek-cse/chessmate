@@ -1,3 +1,4 @@
+import {recent} from './recent.mjs';
 import { chooseDesign } from './designs.js';
 // Picks one puzzle nobody has seen on the channel yet and turns it into a reel plan (story.json).
 //   node reels/pick.mjs out/story.json [log.json] [puzzle id]
@@ -128,7 +129,7 @@ export function words(s, rnd = seeded(s.id)) {
   const titles = T.map(x => (s.game ? x : `${x}`) + ' ♟️ #shorts').filter(x => x.length <= 100);
   const src = s.game ? `Game: ${s.game.white} vs ${s.game.black}, ${s.game.place} ${s.game.year}.` : `Puzzle rated ${s.rating}, from the open Lichess puzzle database.`;
   const tags = ['chess', 'chess puzzle', 'checkmate', `mate in ${s.n}`, 'chess tactics', 'learn chess', 'ChessMate AI', ...(s.sac ? [`${pc} sacrifice`] : []), s.idea.title.toLowerCase()];
-  return { titles, start: Math.floor(rnd() * titles.length), tags, description: [`${s.sideName} to move and mate in ${s.n}. Comment A, B or C before the timer ends!`, '', `Answer: ${s.answer} (pause before you read on)`, `Solution: ${s.solution}`, `The idea: ${s.idea.title.toLowerCase()}. ${s.idea.text}`, '', src, 'Checked with Stockfish. Made by ChessMate AI, a free chess trainer that picks puzzles for your level.', '', '#chess #chesspuzzle #checkmate #chesstactics #shorts', '', `Puzzle reference: ${s.id}`].join('\n') };
+  return { titles, start: Math.floor(rnd() * titles.length), tags, description: [`${s.sideName} to move and mate in ${s.n}. Comment A, B or C before the timer ends!`, '', APP, 'Subscribe to ChessMate AI for daily tactics.', '', `Answer: ${s.answer} (pause before you read on)`, `Solution: ${s.solution}`, `The idea: ${s.idea.title.toLowerCase()}. ${s.idea.text}`, '', src, 'Checked with Stockfish. Made by ChessMate AI, a free chess trainer that picks puzzles for your level.', '', '#chess #chesspuzzle #checkmate #chesstactics #shorts', '', `Puzzle reference: ${s.id}`].join('\n') };
 }
 
 // Keep the board rotation independent of the channel's preferred soundtrack.
@@ -159,9 +160,68 @@ export function pool() {
 }
 const wow = p => (p.themes.includes('sacrifice') ? 3 : 0) + (p.trap ? 2 : 0) + Math.min(p.depth, 8) / 4 + (p.moves.length > 3 ? 1.5 : 0) + (IDEAS.slice(0, 16).some(([t]) => p.themes.includes(t)) ? 1.5 : 0);
 
+const APP = 'Play free at your level in ChessMate AI: https://bibek-cse.github.io/chessmate/';
+export const featured = JSON.parse(readFileSync(at('reels/featured.json'), 'utf8'));
+
+// A game recall challenge is distinct from an engine puzzle. Alternatives are
+// possible lines, never presented as moves played in the actual game.
+export function replay(game) {
+  const c = new Chess(), moves = game.moves.split(' '), tail = moves.splice(-3);
+  for (const san of moves) c.move(san, {strict:true});
+  const fen = c.fen(), side = c.turn(), sideName = SIDE[side], num = +fen.split(' ')[5];
+  const rnd = seeded(game.id), kings = [], line = [];
+  const king = () => c.board().flat().find(p => p?.type === 'k' && p.color !== side).square;
+  kings.push(king());
+  const move = (board,san) => {
+    const m = board.move(san,{strict:true});
+    if (!plain(m)) throw Error('Unsupported animation: '+san);
+    return m;
+  };
+  const options = game.options.map(([a,b,first,why]) => {
+    const q = new Chess(fen), m = move(q,a);
+    return ply(m,{first,why,label:label(m),ref:ply(move(q,b))});
+  });
+  for (const [i,san] of tail.entries()) {
+    const m = move(c,san);
+    line.push(ply(m,{solver:i!==1,land:[830,900,980][i],note:game.notes[i]}));
+    kings.push(king());
+    if (!i) options.splice(Math.floor(rnd()*3),0,ply(m,{answer:true,label:label(m)}));
+  }
+  if (new Set(options.map(o=>o.san)).size!==3) throw Error('Expected three distinct moves');
+  options.forEach((o,i)=>o.l='ABC'[i]);
+  const answer = options.find(o=>o.answer).l;
+  const solution = side==='w' ? num+'. '+tail[0]+' '+tail[1]+' '+(num+1)+'. '+tail[2]
+                              : num+'... '+tail[0]+' '+(num+1)+'. '+tail[1]+' '+tail[2];
+  const description = [game.white+' vs '+game.black+' | '+game.event,
+    'Which move did '+game.player+' play? Pick A, B or C before the reveal.', '', APP,
+    'Subscribe to ChessMate AI for the next position.', '', 'Answer: '+answer+' • '+solution,
+    game.idea.text, game.result, 'The other choices show hypothetical lines.', 'Game score: '+game.source,
+    '', '#chess #GuessTheMove #ChessMateAI #shorts', '', 'Puzzle reference: '+game.id].join('\n');
+  return {id:game.id,replay:true,game,fen,side,sideName,num,line,kings,options,answer,solution,
+    idea:game.idea,hook:game.hook,sub:game.event+' • '+sideName+' to move',seed:Math.floor(rnd()*1e9),
+    t:{slam:830,reply:900,mate:980,recap:1048,end:1156,total:1256},
+    yt:{titles:[game.title.slice(0,91)+' #Shorts'],start:0,description,tags:['chess','guess the move',game.white,game.black,game.event,'ChessMate AI','chess shorts']}};
+}
+
+export async function broadcast(fish, used) {
+  const game=await recent(used);
+  if(!game) return;
+  const first=new Chess(game.fen).move(game.moves.split(' ').at(-3));
+  const options=await decoys(fish,game.fen,first);
+  if(!options) return;
+  game.options=options.map(o=>[o.san,o.ref.san,'What if '+o.san+' instead?', 'One possible reply is '+o.ref.san+'.']);
+  return replay(game);
+}
+
 export async function choose(used, wanted = '') {
+  const feature = featured.find(g => wanted ? g.id === wanted : !used.includes(g.id));
+  if (feature && (wanted || !featured.some(g=>used.includes(g.id)) || !featured.some(g=>g.id===used.at(-1)))) return replay(feature);
   const { list, games } = pool(), seen = new Set(used), fish = await new Fish().init(), rnd = seeded('pick' + used.length + (used.at(-1) || ''));
   try {
+    if (!wanted && !feature && used.length % 3 === 0) {
+      try { const story = await broadcast(fish,used); if (story) return story; }
+      catch(e) { console.warn('Broadcast unavailable, using a puzzle:',e.message); }
+    }
     if (wanted) { const p = [...list, ...games].find(x => x.id === wanted); if (!p) throw Error('No such puzzle: ' + wanted); const s = await plan(fish, p); if (!s) throw Error(wanted + ' does not make a good reel (no two fair wrong answers, or not a forced mate)'); return s; }
     const g = games.filter(x => !seen.has(x.id)), fresh = list.filter(x => !seen.has(x.id)).map(p => [wow(p) + rnd() * 5, p]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
     const order = used.length % 25 === 24 ? [...g, ...fresh] : [...fresh, ...g];
@@ -175,5 +235,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title)); dress(s, log, process.env.SHORTS_APP === 'true' ? 'shorts-app' : preferredMusic);
   s.yt.title = [...s.yt.titles.slice(s.yt.start), ...s.yt.titles.slice(0, s.yt.start)].find(t => !last.has(t)) || s.yt.titles[s.yt.start];
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(s, null, 1));
-  console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + '  (' + o.eval + ')'}`)); console.log(` ${s.yt.title}\n music: ${s.music}, board: ${s.look}`);
+  if (s.replay) console.log(s.id, s.yt.title, s.solution); else console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + (o.eval == null ? '' : '  (' + o.eval + ')')}`)); console.log(` ${s.yt.title}\n music: ${s.music}, board: ${s.look}`);
 }

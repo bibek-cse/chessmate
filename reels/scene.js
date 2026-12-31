@@ -103,7 +103,7 @@ LINE.forEach((m,i)=>{const id=now[m.from],[ax,az]=sq(m.from),[bx,bz]=sq(m.to),L=
  if(i==0){P[id].ev.push({f0:778,f1:SL,to:m.to,slam:1});landings.push({land:SL,to:m.to,big:1})}else go(id,m.to,m.land,mate?26:18,mate?{big:1}:{});
  now[m.to]=id;delete now[m.from]});
 const kingPath=[[Y.kings[0],SL]];LINE.forEach((m,i)=>{if(m.piece=='k'&&!m.solver)kingPath.push([m.to,m.land])});
-const KE=Y.kings[Y.kings.length-1],KID=now[KE],[KX,KZ]=sq(KE);           // the mated king
+const KE=Y.replay?LINE.at(-1).to:Y.kings.at(-1),KID=now[KE],[KX,KZ]=sq(KE);           // the mated king
 const kingAt=f=>{let k=kingPath[0][0];for(const[q,a]of kingPath)if(f>=a-10)k=q;return k};
 window.landings=landings;
 
@@ -182,14 +182,14 @@ function cards(f){const gone=ss(pr(f,722,740));if(f<178||gone>=1)return;
   const D=win?'#171E2B':INK;badge(q.l,x+50,y+60,30,win?'#171E2B':q.c,al);if(win){X.save();X.globalAlpha=al;X.fillStyle=q.c;X.font='38px Anton';X.textAlign='center';X.fillText(q.l,x+50,y+75);X.restore()}
   txt(q.san,x+94,y+80,fit(q.san,54,w-112),{col:D,a:al,sh:false});txt(q.label,x+w/2,y+142,fit(q.label,30,w-34,{font:'Inter',w:600}),{col:D,font:'Inter',w:600,al:'center',a:al,sh:false});
   if(dead){const k=eo(pr(f,q.w.b+72,q.w.b+80));X.save();X.globalAlpha=al;X.strokeStyle=RED;X.lineWidth=12;X.lineCap='round';X.beginPath();X.moveTo(x+24,y+h-24);X.lineTo(x+24+(w-48)*k,y+h-24-(h-48)*k);X.stroke();X.restore()}})}
-function head(a,b,f,s,e,col=INK){const k=inout(f,s,e),y=(1-ss(pr(f,s,s+10)))*24;if(k<=0)return;txt(a,54,232+y,84,{a:k,col});txt(b,56,292+y,38,{font:'Inter',w:500,a:k*.92})}
+function head(a,b,f,s,e,col=INK){const k=inout(f,s,e),y=(1-ss(pr(f,s,s+10)))*24;if(k<=0)return;txt(a,54,232+y,fit(a,84,955),{a:k,col});txt(b,56,292+y,fit(b,38,955,{font:'Inter',w:500}),{font:'Inter',w:500,a:k*.92})}
 const logo=new Image();{const v=(await(await fetch('/icons/mark.svg')).text()).replace('<svg ','<svg width="448" height="448" ');logo.src='data:image/svg+xml,'+encodeURIComponent(v);await logo.decode()}
 function overlay(f){const fl=flat(f);
  {const k=ss(pr(f,0,1))*0+1-ss(pr(f,EN,EN+10));if(k>0){X.save();X.globalAlpha=k;X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=14;X.drawImage(logo,52,70,56,56);X.restore();txt('ChessMate AI',122,113,42,{font:'Bricolage',w:700,a:k,ls:-1})}}
  // hook
- {const k=inout(f,-9,104,9,12);if(k>0){txt(Y.sub,70,330,42,{font:'Inter',w:600,a:k,col:AMB});Y.hook.forEach((s,i)=>{const e=1;txt(s,64,520+i*178+(1-e)*30,182,{a:k*e})});}}
+ {const k=inout(f,-9,104,9,12);if(k>0){txt(Y.sub,70,330,fit(Y.sub,42,920,{font:'Inter',w:600}),{font:'Inter',w:600,a:k,col:AMB});Y.hook.forEach((s,i)=>{const e=1;txt(s,64,520+i*178+(1-e)*30,fit(s,182,940),{a:k*e})});}}
  // puzzle
- head(Y.sideName.toUpperCase()+' TO MOVE','Three tempting ideas. Only one forces mate.',f,162,300);
+ head(Y.sideName.toUpperCase()+' TO MOVE',Y.replay?'Which move did '+Y.game.player+' play?':'Three tempting ideas. Only one forces mate.',f,162,300);
  if(f>=300&&f<456){const n=5-Math.floor((f-300)/30),u=((f-300)%30)/30,k=inout(f,300,456,6,6);txt('WHICH ONE?',54,232,84,{a:k});txt('Comment A, B or C before time runs out.',56,292,38,{font:'Inter',w:500,a:k*.92});
   if(n>0){X.save();X.globalAlpha=k;X.lineWidth=12;X.strokeStyle='rgba(255,255,255,.18)';X.beginPath();X.arc(950,212,64,0,7);X.stroke();X.strokeStyle=n<=2?RED:AMB;X.lineCap='round';X.beginPath();X.arc(950,212,64,-Math.PI/2,-Math.PI/2+6.283*(1-(f-300)/150));X.stroke();X.restore();const z=1+.35*(1-eo(u*4));X.save();X.translate(950,212);X.scale(z,z);txt(''+n,0,28,76,{al:'center',a:k,col:n<=2?RED:INK});X.restore()}}
  if(fl>.02){const lab=(t,x,z,c)=>{const p=proj(x,0,z);txt(t,p[0],p[1],22,{font:'Inter',w:700,al:'center',a:fl*.9,col:c,sh:false})};for(let i=0;i<8;i++){lab('abcdefgh'[FLIP>0?i:7-i],i-3.5+.4,3.95,i%2?LOOK[2]:'#EDF1F8');lab(''+(FLIP>0?i+1:8-i),-3.92,3.5-i-.28,i%2?LOOK[2]:'#EDF1F8')}}
@@ -198,7 +198,7 @@ function overlay(f){const fl=flat(f);
  // eliminations
  for(const o of WRONG){const q=OPT.find(q=>q.l==o.l);head(o.l+(o===WRONG[0]?' LOOKS STRONG':' IS TEMPTING'),f<o.b+56?o.first:o.why,f,o.b,o.b+118,q.c);
   if(f>=o.b+58&&f<o.b+106)arrow(o.ref.from,o.ref.to,RED,.85*inout(f,o.b+58,o.b+106),eo(pr(f,o.b+58,o.b+70)),20)}
- head('IT HAS TO BE '+Y.answer,Y.sac?'The one nobody wants to play.':'The only move that forces mate.',f,706,742,ANS.c);
+ head((Y.replay?'THE GAME MOVE WAS ':'IT HAS TO BE ')+Y.answer,Y.replay?Y.game.player+' chose '+ANS.san+'.':Y.sac?'The one nobody wants to play.':'The only move that forces mate.',f,706,742,ANS.c);
  cards(f);
  // the first move
  if(f>=SL&&f<SL+62){const k=1-ss(pr(f,SL+50,SL+62)),e=eo(pr(f,SL,SL+8)),z=lerp(1.7,1,e),t=LINE[0].san+(Y.sac?'!!':'!'),z0=fit(t,250,960);X.save();X.translate(540,470);X.scale(z,z);txt(t,0,0,z0,{al:'center',a:k*e,col:AMB});X.restore();txt(LINE[0].note,540,560,fit(LINE[0].note,50,960,{font:'Inter',w:600}),{font:'Inter',w:600,al:'center',a:k*ss(pr(f,SL+12,SL+22))})}
@@ -207,8 +207,8 @@ function overlay(f){const fl=flat(f);
   X.save();X.translate(540,430);X.scale(z,z);txt(m.san,0,0,fit(m.san,big,960),{al:'center',a:k});X.restore();txt(m.note,540,512,fit(m.note,48,960,{font:'Inter',w:600}),{font:'Inter',w:600,al:'center',a:k,col:m.solver?AMB:INK})});
  if(f>=R0-6&&f<MT+17){const k=inout(f,R0-6,MT+17),S=LINE.filter(m=>m.solver),n=S.filter(m=>f>=m.land).length;S.forEach((m,i)=>{const on=f>=m.land,x=540+(i-(S.length-1)/2)*84;X.save();X.globalAlpha=k;X.beginPath();X.arc(x,1400,20*(on?1+.6*(1-eo(pr(f,m.land,m.land+10))):1),0,7);X.fillStyle=on?AMB:'rgba(255,255,255,.22)';X.fill();X.restore()});
   txt(`Move ${n} of ${S.length}`,540,1482,44,{font:'Inter',w:600,al:'center',a:k})}
- if(f>=MT-32&&f<MT-3){const k=inout(f,MT-32,MT-3,7,5);txt('And the last move...',540,430,58,{font:'Inter',w:600,al:'center',a:k})}
- if(f>=MT&&f<RC){const k=1-ss(pr(f,RC-6,RC)),e=eo(pr(f,MT,MT+8)),z=lerp(1.5,1,e),t=LINE[LINE.length-1].san;X.save();X.translate(540,440);X.scale(z,z);txt('CHECKMATE',0,0,206,{al:'center',a:e*k,col:AMB});X.restore();txt(t+'  Mate in '+Y.n+'.',540,526,50,{font:'Inter',w:600,al:'center',a:k*ss(pr(f,MT+10,MT+20))})}
+ if(f>=MT-32&&f<MT-3){const k=inout(f,MT-32,MT-3,7,5);txt(Y.replay?'Watch the follow-up…':'And the last move...',540,430,58,{font:'Inter',w:600,al:'center',a:k})}
+ if(f>=MT&&f<RC){const k=1-ss(pr(f,RC-6,RC)),e=eo(pr(f,MT,MT+8)),z=lerp(1.5,1,e),t=LINE[LINE.length-1].san;X.save();X.translate(540,440);X.scale(z,z);txt(Y.replay?t:'CHECKMATE',0,0,206,{al:'center',a:e*k,col:AMB});X.restore();txt(Y.replay?LINE.at(-1).note:t+'  Mate in '+Y.n+'.',540,526,46,{font:'Inter',w:600,al:'center',a:k*ss(pr(f,MT+10,MT+20))})}
  // the idea, on the flat board
  if(f>=RC&&f<EN+14){const m=LINE[LINE.length-1],u=eo(pr(f,RC+10,RC+24)),k=1-ss(pr(f,EN-4,EN+6));head(Y.idea.title,Y.idea.text,f,RC+2,EN+8,AMB);arrow(m.from,m.to,AMB,.9*k,u);
   if(Y.checker&&Y.checker!=m.to)arrow(Y.checker,KE,RED,.9*k,eo(pr(f,RC+24,RC+38)));
@@ -219,8 +219,8 @@ function overlay(f){const fl=flat(f);
   const e=ss(pr(f,EN+20,EN+32)),src=Y.game?`${Y.game.white} vs ${Y.game.black}, ${Y.game.place} ${Y.game.year}`:`Puzzle rated ${Y.rating}`;txt(src,540,790,fit(src,41,960,{font:'Inter',w:500}),{font:'Inter',w:500,al:'center',a:e});
   const g=eo(pr(f,EN+24,EN+38)),z=lerp(.7,1,g);X.save();X.globalAlpha=clamp(g);X.translate(540,1010);X.scale(z,z);X.drawImage(logo,-115,-115,230,230);X.restore();
   txt('ChessMate AI',540,1225,104,{font:'Bricolage',w:700,al:'center',a:g,ls:-2});
-  txt('Free puzzles from 500 to 3000+',540,1300,46,{font:'Inter',w:600,al:'center',a:e});
-  txt('Follow for the next one',540,1372,46,{font:'Inter',w:600,al:'center',a:e,col:AMB})}
+  txt('Play free at your level • 500 to 3000+',540,1300,46,{font:'Inter',w:600,al:'center',a:e});
+  txt('App link in the channel description',540,1372,46,{font:'Inter',w:600,al:'center',a:e,col:AMB})}
 }
 
 let kept='';const[keep,keepx]=mk(W,H);
@@ -230,9 +230,9 @@ window.draw=f=>{
  
  const far=c[5];S.fog.near=far+2;S.fog.far=far+lerp(15,40,fl);
  for(const id in P){const p=P[id],s=piece(p,f);let sc=1-fl;p.h.visible=s.vis&&sc>.02;p.h.position.set(s.x,s.y,s.z);p.h.rotation.set(s.rx,0,s.rz);p.h.scale.set(1,Math.max(.02,sc),1);
-  if(id==KID&&f>=MT+32&&f<RC){const t=pr(f,MT+32,MT+52),a=t*t*FALL.max-(t>=1?.06*Math.sin((f-MT-52)*.5)*Math.exp(-(f-MT-52)/6):0);p.h.rotation.z=-a*FALL.dx;p.h.rotation.x=a*FALL.dz;p.h.position.x+=.3*Math.sin(a)*FALL.dx;p.h.position.z+=.3*Math.sin(a)*FALL.dz;p.h.position.y=.33*Math.sin(a)}
+  if(!Y.replay&&id==KID&&f>=MT+32&&f<RC){const t=pr(f,MT+32,MT+52),a=t*t*FALL.max-(t>=1?.06*Math.sin((f-MT-52)*.5)*Math.exp(-(f-MT-52)/6):0);p.h.rotation.z=-a*FALL.dx;p.h.rotation.x=a*FALL.dz;p.h.position.x+=.3*Math.sin(a)*FALL.dx;p.h.position.z+=.3*Math.sin(a)*FALL.dz;p.h.position.y=.33*Math.sin(a)}
   p.sp.visible=s.vis&&fl>.02;p.sp.material.opacity=ss(fl*1.6-.6);p.sp.position.set(s.x,.02+(p.ev.length?.004:0),s.z);p.sp.renderOrder=2}
- trail.forEach((m,i)=>{const at=kingPath[i][1],nx=i<kingPath.length-1?kingPath[i+1][1]:1e9;let a=0;if(f>=at){const cur=f<nx;a=(cur?.8+.1*Math.sin(f*.35):.45)*ss(pr(f,at-2,at+6))}if(f>=RC)a=i==kingPath.length-1?.85:0;m.visible=a>.01;m.material.opacity=a});
+ trail.forEach((m,i)=>{const at=kingPath[i][1],nx=i<kingPath.length-1?kingPath[i+1][1]:1e9;let a=0;if(f>=at){const cur=f<nx;a=(cur?.8+.1*Math.sin(f*.35):.45)*ss(pr(f,at-2,at+6))}if(f>=RC)a=i==kingPath.length-1?.85:0;m.visible=!Y.replay&&a>.01;m.material.opacity=a});
  {let b=null;for(const l of landings){const d=f-l.land;if(d>=0&&d<22&&fl<.3)b=[l,d]}ring.visible=!!b;if(b){const[l,d]=b,[x,z]=sq(l.to),k=eo(d/22),q=l.big?3.6:1.15;ring.position.set(x,.03,z);ring.scale.setScalar(.35+k*q);ring.material.opacity=(l.big?.95:.45)*(1-k)}}
  {const u=eo(pr(f,MT,MT+12)),a=BEAM&&f>=MT&&f<RC?1-ss(pr(f,RC-14,RC)):0;beams.forEach((m,i)=>{m.visible=a>0;if(!a)return;const L=BEAM.L*u||.001;m.scale.set(L,i?.8:.7,1);m.rotation.order='YXZ';m.rotation.y=BEAM.r;m.position.set(BEAM.x+Math.cos(BEAM.r)*L/2,i?.03:.55,BEAM.z-Math.sin(BEAM.r)*L/2);m.material.opacity=a*(.7+.15*Math.sin(f*.9))})}
  for(let i=0;i<dN;i++){dp[i*3]=(rnd(i)-.5)*13+Math.sin(f*.008+i)*.5;dp[i*3+1]=((rnd(i+500)*4+f*.004*(1+rnd(i+9)))%4)+.1;dp[i*3+2]=(rnd(i+900)-.5)*13}

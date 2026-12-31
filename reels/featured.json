@@ -1,0 +1,84 @@
+[
+  {
+    "id": "istanbul26-rapid-r13",
+    "white": "Pranav Venkatesh",
+    "black": "R. Praggnanandhaa",
+    "player": "Pranav",
+    "event": "World Rapid 2026",
+    "place": "Istanbul",
+    "year": 2026,
+    "source": "https://stochastrack.org/news/pranav-world-rapid-champion-2026",
+    "moves": "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Nge7 Bd3 Bd7 O-O cxd4 cxd4 Qb6 Bc2 Nb4 Nc3 Nxc2 Qxc2 Rc8 Rd1 Qa6 h4 Nc6 Qd2 Be7 Qf4 O-O Qg4 Kh8 Nxd5 exd5 Qxd7",
+    "options": [
+      [
+        "h5",
+        "h6",
+        "Push the h-pawn.",
+        "Black could slow it with h6."
+      ],
+      [
+        "Qh3",
+        "Kg8",
+        "Move the queen away.",
+        "Black could step back to g8."
+      ]
+    ],
+    "hook": [
+      "WHAT DID",
+      "PRANAV",
+      "PLAY?"
+    ],
+    "title": "Pranav vs Praggnanandhaa | Can you spot the World Rapid champion’s move?",
+    "notes": [
+      "Watch the diagonal from g4 to d7.",
+      "The e-pawn leaves the diagonal.",
+      "The queen takes the bishop."
+    ],
+    "idea": {
+      "title": "OPEN THE DIAGONAL",
+      "text": "Moving the e-pawn let the queen reach d7."
+    },
+    "result": "Pranav won this last-round game and the world rapid title with 10/13."
+  },
+  {
+    "id": "istanbul26-blitz-final-g1",
+    "white": "Magnus Carlsen",
+    "black": "Ediz Gürel",
+    "player": "Carlsen",
+    "event": "World Blitz 2026",
+    "place": "Istanbul",
+    "year": 2026,
+    "source": "https://www.chessenrich.com/world-rapid-blitz/game/35UD0iGu",
+    "moves": "e4 c5 Nf3 e6 d3 Nc6 g3 Nf6 Bg2 d6 O-O Be7 c3 O-O Re1 e5 h3 Be6 Nbd2 h6 d4 exd4 cxd4 d5 e5 Nd7 a3 Qb6 dxc5 Nxc5 b4 Nd3 Re3 Nxc1 Rxc1 a5 b5 Qxb5 Nb3 Qa4 Nbd4 Qxd1+ Rxd1 Rac8 Rb3 Rc7 Rdd3 a4 Rb5 Ra8 h4 Bf8 Kh2 Rd8 Bh3 Bxh3 Kxh3 Nxd4 Nxd4 Rc4 Rxb7 Bxa3 e6 Rf8 e7",
+    "options": [
+      [
+        "Rxa3",
+        "Rxd4",
+        "Take back the bishop.",
+        "Black can take the knight on d4."
+      ],
+      [
+        "Nf5",
+        "g6",
+        "Jump to f5.",
+        "The g-pawn could drive it away."
+      ]
+    ],
+    "hook": [
+      "WHAT DID",
+      "CARLSEN",
+      "PLAY?"
+    ],
+    "title": "Carlsen vs Gürel | What did Magnus play in the 2026 World Blitz final?",
+    "notes": [
+      "A passed pawn races forward.",
+      "Gürel brings the rook back.",
+      "One square from promotion."
+    ],
+    "idea": {
+      "title": "A PAWN ON THE RUN",
+      "text": "The pawn on e7 attacks the rook on f8."
+    },
+    "result": "Carlsen won game one on time and went on to win the match 2½–½."
+  }
+]
