@@ -58,8 +58,24 @@ def box(secret):
 
 
 def client_secret():
-    s = os.environ.get("YT_CLIENT_SECRET", "").strip()
+    s = os.environ.get("YT_CLIENT_SECRET", "").strip().strip("\"'").strip()
     return s or stop("Add the YT_CLIENT_SECRET repository secret first (reels/README.md)")
+
+
+def check_secret(secret):
+    """Asks Google whether the secret belongs to this client, before anybody types a code. Says what is wrong, never the value."""
+    import requests
+    if ".apps.googleusercontent.com" in secret:
+        stop("YT_CLIENT_SECRET holds the client ID. It needs the client secret, which starts with GOCSPX-")
+    if "*" in secret or "\u2022" in secret:
+        stop("YT_CLIENT_SECRET holds the hidden version with dots or stars. Add a new secret in Google and use its copy button")
+    if not secret.startswith("GOCSPX-"):
+        stop("YT_CLIENT_SECRET is not a Google client secret. It has to start with GOCSPX-")
+    if len(secret) != 35 or any(c.isspace() for c in secret):
+        stop(f"YT_CLIENT_SECRET starts correctly but has {len(secret)} characters instead of 35, so the copy is incomplete or has extra text")
+    r = requests.post("https://oauth2.googleapis.com/token", timeout=30, data=dict(client_id=CLIENT, client_secret=secret, device_code="check", grant_type="urn:ietf:params:oauth:grant-type:device_code")).json()
+    if r.get("error") == "invalid_client":
+        stop("YT_CLIENT_SECRET looks right but belongs to another Google client, or was deleted or switched off. Use the client linked in reels/README.md, step 1")
 
 
 def service(refresh, secret):
@@ -84,6 +100,7 @@ def connect():
     secret = client_secret()
     if not HANDLE.startswith("@"):
         stop("Set the channel in reels/config.json first, for example \"@yourchannel\"")
+    check_secret(secret)
     r = requests.post("https://oauth2.googleapis.com/device/code", data=dict(client_id=CLIENT, scope=SCOPE), timeout=30)
     if r.status_code != 200:
         stop(f"Google refused the sign-in request ({r.status_code})")
