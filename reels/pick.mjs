@@ -1,3 +1,4 @@
+import { chooseDesign } from './designs.js';
 // Picks one puzzle nobody has seen on the channel yet and turns it into a reel plan (story.json).
 //   node reels/pick.mjs out/story.json [log.json] [puzzle id]
 // Three options are shown. Stockfish checks that the answer forces mate in exactly N and that the two others do not.
@@ -133,7 +134,7 @@ export function words(s, rnd = seeded(s.id)) {
 // Keep the board rotation independent of the channel's preferred soundtrack.
 const preferredMusic = JSON.parse(readFileSync(at('reels/config.json'), 'utf8')).music;
 export const LIB = JSON.parse(readFileSync(at('reels/music/tracks.json'), 'utf8'));
-const STYLES = [['slowed', 5], ['phonk', 2.5], ['epic', 1.5], ['piano', 1.5]], LOOKS = [['slate', 4], ['emerald', 2], ['walnut', 2], ['violet', 1.5]];
+const STYLES = [['slowed', 5], ['phonk', 2.5], ['epic', 1.5], ['piano', 1.5]];
 const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); return list.find(b => (x -= b[1]) <= 0)[0]; };
 export function dress(s, log = [], preference = preferredMusic) {
   const r = seeded(s.id + log.length), last = k => log.slice(-k).map(x => x.music), tracks = LIB.tracks.filter(t => !last(LIB.tracks.length - 4).includes(t.title));
@@ -144,7 +145,7 @@ export function dress(s, log = [], preference = preferredMusic) {
     s.music = preference;
     s.yt.description = s.yt.description.replace('\n\n#chess', '\n\nMusic: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz.\n\n#chess');
   } else s.music = r() < .55 ? weighted(styles, r()) : tracks[Math.floor(r() * tracks.length)].title;
-  s.look = weighted(LOOKS.filter(([k]) => k !== log.at(-1)?.look), r());
+  Object.assign(s, chooseDesign(log, r));
   if (LIB.tracks.some(t => t.title === s.music)) s.yt.description = s.yt.description.replace('\n\n#chess', `\n\nMusic: "${s.music}" by ${LIB.artist}, slowed and edited. ${LIB.licence} ${LIB.link}\n\n#chess`);
   return s;
 }

@@ -26,6 +26,10 @@ From then on it runs by itself. Any other channel is refused.
 - **Make one now:** [Chess reel](https://github.com/bibek-cse/chessmate/actions/workflows/reels.yml) → Run workflow. The video is kept on the run's page for 30 days, for example for Instagram.
 - **Stop:** open the same page, then ⋯ → Disable workflow.
 
+## Visual rotation
+
+Each new puzzle pairs one of ten boards with a classic, faceted prism, gold-trimmed regency or compact studio set. The picker skips the six most recent board palettes and the two most recent piece sets, then favors combinations absent from the last 20 uploads. The upload log saves `look` and `pieceSet`. Older stories without a piece set use classic pieces. Both camera views share the same colors.
+
 ## Music
 
 Scheduled posts include the mixed audio inside the MP4. The mix lowers Memory Reboot during the countdown and restores it for the solution. YouTube's upload API cannot select a Shorts library sound or apply its in-app licensing.

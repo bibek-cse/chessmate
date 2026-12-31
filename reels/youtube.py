@@ -234,7 +234,7 @@ def upload(story_file, video, visibility=""):
                 return
             raise
     if all(x["id"] != story["id"] for x in log):
-        log.append({"id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
+        log.append({"id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
         save_log(log, "Reel " + story["id"])
     done = f"https://youtube.com/shorts/{vid}" + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")
     print(done)

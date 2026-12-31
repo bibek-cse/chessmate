@@ -1,3 +1,4 @@
+import {boards,sets} from './designs.js';
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 // Draws one frame of a chess reel from story.json (see pick.mjs). window.draw(f) returns a JPEG.
@@ -7,12 +8,14 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,
  ss=t=>{t=clamp(t);return t*t*(3-2*t)},pr=(f,a,b)=>clamp((f-a)/(b-a)),eo=t=>1-Math.pow(1-clamp(t),3);
 const rnd=(n)=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
 const FLIP=Y.side=='b'?-1:1,sq=s=>[FLIP*(s.charCodeAt(0)-97-3.5),FLIP*(3.5-(+s[1]-1))]; // the side to move sits at the bottom
-const AMB='#F0BE4E',RED='#FF4B33',BLU='#7FD4FF',GRN='#9BE28A',INK='#EDF1F8';
+const LOOK=boards[Y.look]||boards.slate, finish=sets[Y.pieceSet]||sets.classic;
+const prism=Y.pieceSet==='prism', royal=Y.pieceSet==='regency', studio=Y.pieceSet==='studio';
+const AMB=LOOK[5],RED='#FF4B33',BLU='#7FD4FF',GRN='#9BE28A',INK='#EDF1F8';
 
 // ---------- renderer, lights
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;
-const S=new T.Scene();S.background=new T.Color(0x080d16);S.fog=new T.Fog(0x080d16,12,30);
+const S=new T.Scene();S.background=new T.Color(LOOK[4]);S.fog=new T.Fog(LOOK[4],12,30);
 const ENV=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; // reflections only on the pieces: on a computer without a graphics card they cost half the time
 const C=new T.PerspectiveCamera(30,W/H,.1,120);
 const key=new T.SpotLight(0xffe7c4,1,0,.62,.7,0);key.position.set(-5,13,4);key.target.position.set(.5,0,0);key.castShadow=true;
@@ -23,40 +26,60 @@ const amb=new T.HemisphereLight(0xe2eaff,0x223344,1);S.add(key,key.target,rim,ri
 
 // ---------- board
 const std=(c,r,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const LOOK={slate:[0xc3cad6,0x3d5479,'#33456a'],emerald:[0xc9cfc0,0x2c6350,'#235543'],walnut:[0xd3c2a2,0x74482c,'#6a4127'],violet:[0xcac6da,0x574a86,'#4a3f78']}[Y.look]||[0xc3cad6,0x3d5479,'#33456a'];
-const lightM=std(LOOK[0],.62),darkM=std(LOOK[1],.6),frameM=std(0x141d2e,.35),tableM=std(0x0b111c,.7);
+const lightM=std(LOOK[0],.62),darkM=std(LOOK[1],.6),frameM=std(LOOK[3],.35),tableM=std(LOOK[4],.7);
 const box=new T.BoxGeometry(1,.2,1);const cells={};
 for(let f=0;f<8;f++)for(let r=0;r<8;r++){const n='abcdefgh'[f]+(r+1),m=new T.Mesh(box,(f+r)%2?lightM:darkM);const[x,z]=sq(n);m.position.set(x,-.1,z);m.receiveShadow=true;S.add(m);cells[n]=m}
 const fr=new T.Mesh(new T.BoxGeometry(8.5,.3,8.5),frameM);fr.position.y=-.17;fr.receiveShadow=true;S.add(fr);
 const tb=new T.Mesh(new T.PlaneGeometry(90,90),tableM);tb.rotation.x=-Math.PI/2;tb.position.y=-.32;tb.receiveShadow=true;S.add(tb);
 
 // ---------- pieces
-const lathe=(pts)=>{const o=[];pts.forEach((p,i)=>{o.push(new T.Vector2(p[0],p[1]));const q=pts[i+1];if(q&&q[2]){for(let k=1;k<8;k++){const t=k/8;o.push(new T.Vector2(lerp(p[0],q[0],t)+q[2]*Math.sin(Math.PI*t),lerp(p[1],q[1],t)))}}});return new T.LatheGeometry(o,48)};
-const base=(r)=>[[0,0],[r,0],[r+.01,.03],[r+.01,.09,.012],[r-.03,.12],[r-.05,.2,.03],[r-.1,.23]];
+const lathe=(pts)=>{const o=[];pts.forEach((p,i)=>{o.push(new T.Vector2(p[0],p[1]));const q=pts[i+1];if(!prism&&q&&q[2]){for(let k=1;k<8;k++){const t=k/8;o.push(new T.Vector2(lerp(p[0],q[0],t)+q[2]*Math.sin(Math.PI*t),lerp(p[1],q[1],t)))}}});const g=new T.LatheGeometry(o,prism?8:48);return g};
+const base=(r)=>prism?[[0,0],[r,0],[r,.11],[r-.1,.23]]:
+ studio?[[0,0],[r,0],[r,.065],[r-.04,.1],[r-.09,.23,-.025]]:
+ royal?[[0,0],[r,0],[r+.02,.055,.012],[r,.09],[r-.065,.12],[r-.012,.16,.012],[r-.1,.23]]:[[0,0],[r,0],[r+.01,.03],[r+.01,.09,.012],[r-.03,.12],[r-.05,.2,.03],[r-.1,.23]];
 const G={};
 G.p=[lathe([...base(.31),[.1,.56,-.04],[.19,.58],[.19,.62,.01],[.1,.65],[.11,.66],[.001,.98,.135]])];
 G.b=[lathe([...base(.34),[.1,.8,-.06],[.21,.82],[.21,.87,.01],[.12,.9],[.14,.92],[.03,1.3,.09],[.055,1.32],[.001,1.42,.045]])];
 G.q=[lathe([...base(.37),[.115,1.02,-.07],[.24,1.05],[.24,1.1,.012],[.13,1.13],[.14,1.16],[.27,1.5,-.035],[.2,1.5],[.13,1.53],[.001,1.6,.03]])];
 G.k=[lathe([...base(.38),[.125,1.08,-.07],[.25,1.11],[.25,1.16,.012],[.14,1.19],[.15,1.22],[.24,1.53,-.01],[.2,1.57],[.001,1.66,.04]])];
 G.r=[lathe([...base(.35),[.2,.76,-.035],[.28,.82],[.28,1.06],[.2,1.06],[.2,.97],[.001,.97]])];
-for(let i=0;i<9;i++){const g=new T.SphereGeometry(.048,14,10);const a=i/9*6.283;g.translate(.245*Math.cos(a),1.51,.245*Math.sin(a));G.q.push(g)}
+// Keep the identifying tops and change the bodies, crowns and bases.
+if(studio){
+ G.p=[lathe([...base(.32),[.145,.5],[.19,.54],[.19,.61],[.055,.85,.075],[0,.86]])];
+ G.b=[lathe([...base(.34),[.145,.79],[.205,.81],[.205,.86],[.16,.87],[.001,1.32,.076]])];
+ G.r=[lathe([...base(.36),[.245,.84],[.29,.84],[.29,1.06],[.001,1.06]])];
+ G.q=[lathe([...base(.36),[.14,1,-.025],[.285,1.44],[.001,1.5]])];
+ G.k=[lathe([...base(.38),[.158,1.1,-.02],[.225,1.51],[.001,1.66]])];
+}
+const jewels=studio?6:royal?12:9;
+for(let i=0;i<jewels;i++){const g=new T.SphereGeometry(.048,14,10);const a=i/jewels*6.283;g.translate(.245*Math.cos(a),studio?1.46:1.51,.245*Math.sin(a));G.q.push(g)}
 {const g=new T.SphereGeometry(.075,18,14);g.translate(0,1.65,0);G.q.push(g)}
 {const a=new T.BoxGeometry(.07,.3,.07);a.translate(0,1.8,0);const b=new T.BoxGeometry(.21,.07,.07);b.translate(0,1.83,0);G.k.push(a,b)}
-for(let i=0;i<5;i++){const g=new T.BoxGeometry(.1,.1,.15);g.translate(.235,1.1,0);g.rotateY(i/5*6.283);G.r.push(g)}
+const teeth=prism?4:royal?7:5;
+for(let i=0;i<teeth;i++){const g=new T.BoxGeometry(.1,prism?.16:.1,prism?.21:.15);g.translate(.235,1.1,0);g.rotateY(i/teeth*6.283);G.r.push(g)}
 {const s=new T.Shape();s.moveTo(-.25,.2);s.bezierCurveTo(-.36,.55,-.33,.98,-.08,1.13);s.lineTo(-.05,1.3);s.lineTo(.07,1.14);
  s.bezierCurveTo(.2,1.08,.33,.92,.41,.76);s.bezierCurveTo(.45,.66,.38,.58,.29,.6);s.bezierCurveTo(.22,.66,.16,.72,.07,.71);s.bezierCurveTo(0,.66,.05,.55,.14,.45);s.bezierCurveTo(.23,.36,.25,.3,.24,.2);s.closePath();
- const g=new T.ExtrudeGeometry(s,{depth:.2,bevelEnabled:true,bevelSize:.035,bevelThickness:.09,bevelSegments:5,curveSegments:14});g.translate(0,0,-.1);
+ const g=new T.ExtrudeGeometry(s,{depth:.2,bevelEnabled:true,bevelSize:.035,bevelThickness:.09,bevelSegments:prism?1:5,curveSegments:prism?3:14});g.translate(0,0,-.1);
  const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);let k=lerp(1.25,.72,ss((y-.25)/.75));if(x>.12&&y>.5)k*=lerp(1,.72,clamp((x-.12)/.3));if(y>1.12)k*=.55;p.setZ(i,p.getZ(i)*k)}
  g.computeVertexNormals();G.n=[lathe([...base(.35),[.001,.25]]),g];
  for(const z of[-1,1]){const e=new T.SphereGeometry(.03,10,8);e.translate(.13,.97,z*.125);G.n.push(e)}
- for(let i=0;i<5;i++){const e=new T.SphereGeometry(.07,12,8);e.scale(.8,1,.7);const t=i/4;e.translate(lerp(-.31,-.13,t*t),lerp(.5,1.1,t),0);G.n.push(e)}}
-const matW=std(0xecd9b0,.36),matB=std(0x14181b,.26,.1);matW.envMap=matB.envMap=ENV;
+ if(!studio)for(let i=0;i<5;i++){const e=new T.SphereGeometry(.07,12,8);e.scale(.8,1,.7);const t=i/4;e.translate(lerp(-.31,-.13,t*t),lerp(.5,1.1,t),0);G.n.push(e)}}
+const matW=std(finish[0],finish[2],finish[3]),matB=std(finish[1],finish[2],finish[3]);
+matW.flatShading=matB.flatShading=prism;
+matW.envMap=matB.envMap=ENV;
+const trim=std(0xf7c454,.27,.5);trim.envMap=ENV;
+if(royal)for(const t in G){
+ const band=new T.TorusGeometry(({p:.28,k:.35,q:.34,b:.31,n:.32,r:.32})[t],.021,8,36);
+ band.rotateX(Math.PI/2);band.translate(0,.13,0);G[t].push(band);
+}
 const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
-const gTex={};for(const c of'wb')for(const t in glyph){const v=document.createElement('canvas');v.width=v.height=256;const x=v.getContext('2d');x.font='226px "DejaVu Sans"';x.textAlign='center';x.textBaseline='alphabetic';x.lineJoin='round';
- const m=x.measureText(glyph[t]),y=128+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;x.lineWidth=16;x.strokeStyle=c=='w'?'#10201f':'#e9e2d0';x.strokeText(glyph[t]+'\uFE0E',128,y);x.fillStyle=c=='w'?'#fffaf0':'#11161a';x.fillText(glyph[t]+'\uFE0E',128,y);
+const gTex={};for(const c of'wb')for(const t in glyph){const v=document.createElement('canvas');v.width=v.height=256;const x=v.getContext('2d');x.font=(studio?'209':royal?'231':'226')+'px "DejaVu Sans"';x.textAlign='center';x.textBaseline='alphabetic';x.lineJoin=prism?'bevel':'round';
+ const m=x.measureText(glyph[t]),y=128+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;x.lineWidth=studio?23:16;x.strokeStyle=c=='w'?finish[5]:finish[4];x.strokeText(glyph[t]+'\uFE0E',128,y);x.fillStyle=c=='w'?finish[4]:finish[5];x.fillText(glyph[t]+'\uFE0E',128,y);
  const q=new T.CanvasTexture(v);q.colorSpace=T.SRGBColorSpace;q.anisotropy=4;gTex[c+t]=q}
 const P={};
-function add(c,t,s){const g=new T.Group();for(const geo of G[t]){const m=new T.Mesh(geo,c=='w'?matW:matB);m.castShadow=m.receiveShadow=true;g.add(m)}
+function add(c,t,s){const g=new T.Group();for(const geo of G[t]){const m=new T.Mesh(geo,geo.type==='TorusGeometry'?trim:c=='w'?matW:matB);m.castShadow=m.receiveShadow=true;g.add(m)}
+ if(studio)g.scale.set(1.04,.88,1.04);
+ if(royal)g.scale.set(.96,1.05,.96);
  if(t=='n')g.rotation.y=c==Y.side?.75:-2.4;const h=new T.Group();h.add(g);S.add(h);
  const sp=new T.Mesh(new T.PlaneGeometry(.94,.94),new T.MeshBasicMaterial({map:gTex[c+t],transparent:true,toneMapped:false,depthWrite:false,fog:false}));sp.rotation.x=-Math.PI/2;S.add(sp);
  P[s]={c,t,s,h,sp,ev:[]}}

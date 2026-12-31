@@ -62,3 +62,16 @@ test('Shorts app export leaves the music slot and credit for YouTube', () => {
   assert.equal(s.music, 'shorts-app');
   assert.equal(s.yt.description, 'a\n\n#chess');
 });
+
+test('rotate board and piece designs across uploads, including older log entries', () => {
+  const log = [{look:'slate'}], pairs = new Set();
+  for (let i=0; i<300; i++) {
+    const s = dress({id:'visual'+i, yt:{description:'a\n\n#chess'}}, log);
+    assert.ok(s.look && s.pieceSet);
+    assert.ok(!log.slice(-6).some(row => row.look === s.look));
+    assert.ok(!log.slice(-2).some(row => row.pieceSet === s.pieceSet));
+    pairs.add(s.look + '/' + s.pieceSet);
+    log.push({look:s.look, pieceSet:s.pieceSet, music:s.music});
+  }
+  assert.equal(pairs.size,40);
+});
