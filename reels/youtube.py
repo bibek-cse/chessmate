@@ -149,15 +149,19 @@ def login():
     return service(box(secret).decrypt(blob).decode(), secret)
 
 
-ABOUT = """Can you find the mate? A new chess puzzle every day: pick A, B or C before the timer ends, then watch the answer.
+ABOUT = """Can you find the move in five seconds? Pick A, B or C, then watch the position unfold. Learn why a tempting move fails and how a grandmaster spots a tactic.
 
-ChessMate AI is a free chess trainer that picks puzzles for your level, from 500 to 3000+. Every answer is checked with Stockfish.
+Play along with daily checkmate puzzles and positions from World Rapid and Blitz games. Subscribe for the next challenge.
 
-New puzzle every day. Subscribe and train your eye."""
+Train free in the ChessMate AI app
+https://bibek-cse.github.io/chessmate/
 
+Get puzzles at your level, from 500 to 3000+, and practise the tactics you miss."""
+
+KEYWORDS = '"ChessMate AI" "chess puzzles" "chess tactics" checkmate "mate in 2" "mate in 3" "guess the move" "rapid chess" "blitz chess" "chess shorts" "chess training"'
 
 def brand():
-    """Banner always; description and keywords only where the channel has none. YouTube has no way to set the profile picture here."""
+    """Refresh the banner, app description and relevant channel keywords. YouTube has no way to set the profile picture here."""
     from googleapiclient.http import MediaFileUpload
     api = login()
     verify(api)
@@ -165,8 +169,8 @@ def brand():
     c = api.channels().list(part="brandingSettings", mine=True).execute()["items"][0]
     b = c.get("brandingSettings", {})
     ch = b.setdefault("channel", {})
-    ch["description"] = ch.get("description") or ABOUT
-    ch["keywords"] = ch.get("keywords") or 'chess "chess puzzle" checkmate "mate in 2" "mate in 3" "chess tactics" "learn chess" "chess shorts"'
+    ch["description"] = ABOUT
+    ch["keywords"] = KEYWORDS
     b["image"] = {"bannerExternalUrl": url}
     api.channels().update(part="brandingSettings", body={"id": c["id"], "brandingSettings": b}).execute()
     print("The channel has its banner and description.")
