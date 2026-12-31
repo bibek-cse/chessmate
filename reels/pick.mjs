@@ -122,7 +122,7 @@ export async function plan(fish, p) {
 // ---------- title and description ----------
 export function words(s, rnd = seeded(s.id)) {
   const pc = NAME[s.line[0].piece], T = s.game ? [`${s.game.title}: can you find the finish?`, `${s.game.place} ${s.game.year}: would you see this mate in ${s.n}?`]
-    : [...(s.sac ? [`Would you give up your ${pc} here?`, `This ${pc} sacrifice forces checkmate`] : []), `Mate in ${s.n}: A, B or C?`, `${s.sideName} to move: mate in ${s.n}. Can you see it?`, `Only one move forces checkmate. A, B or C?`,
+    : [...(s.sac ? [`Would you give up your ${pc} here?`, `This ${pc} sacrifice forces checkmate`] : []), `Mate in ${s.n}: A, B or C?`, `${s.sideName} to move: mate in ${s.n}. Can you see it?`, `Only one move forces checkmate. A, B or C?`, `Can you find the mate in ${s.n}?`, `Two of these moves fail. Which one wins?`, `5 seconds to find mate in ${s.n}`, `${s.sideName} has one winning move. Do you see it?`, `Stop scrolling: find the checkmate`, `${s.idea.title[0] + s.idea.title.slice(1).toLowerCase()}: can you spot it?`, `A, B or C? Only one is checkmate in ${s.n}`,
       ...(s.rating >= 1500 ? [`A ${s.rating}-rated chess puzzle. Can you solve it?`] : [])];
   const titles = T.map(x => (s.game ? x : `${x}`) + ' ♟️ #shorts').filter(x => x.length <= 100);
   const src = s.game ? `Game: ${s.game.white} vs ${s.game.black}, ${s.game.place} ${s.game.year}.` : `Puzzle rated ${s.rating}, from the open Lichess puzzle database.`;
@@ -130,9 +130,23 @@ export function words(s, rnd = seeded(s.id)) {
   return { titles, start: Math.floor(rnd() * titles.length), tags, description: [`${s.sideName} to move and mate in ${s.n}. Comment A, B or C before the timer ends!`, '', `Answer: ${s.answer} (pause before you read on)`, `Solution: ${s.solution}`, `The idea: ${s.idea.title.toLowerCase()}. ${s.idea.text}`, '', src, 'Checked with Stockfish. Made by ChessMate AI, a free chess trainer that picks puzzles for your level.', '', '#chess #chesspuzzle #checkmate #chesstactics #shorts', '', `Puzzle reference: ${s.id}`].join('\n') };
 }
 
+// ---------- music and board colours: always different from the last reels ----------
+// 'slowed' (deep, heavy reverb) is the default sound and comes up most often. The tracks are Kevin MacLeod's, CC BY 4.0, slowed down.
+export const LIB = JSON.parse(readFileSync(at('reels/music/tracks.json'), 'utf8'));
+const STYLES = [['slowed', 5], ['phonk', 2.5], ['epic', 1.5], ['piano', 1.5]], LOOKS = [['slate', 4], ['emerald', 2], ['walnut', 2], ['violet', 1.5]];
+const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); return list.find(b => (x -= b[1]) <= 0)[0]; };
+export function dress(s, log = []) {
+  const r = seeded(s.id + log.length), last = k => log.slice(-k).map(x => x.music), tracks = LIB.tracks.filter(t => !last(LIB.tracks.length - 4).includes(t.title));
+  const styles = STYLES.filter(([k]) => k === 'slowed' ? last(1)[0] !== k : !last(3).includes(k));
+  s.music = r() < .55 ? weighted(styles, r()) : tracks[Math.floor(r() * tracks.length)].title;
+  s.look = weighted(LOOKS.filter(([k]) => k !== log.at(-1)?.look), r());
+  if (LIB.tracks.some(t => t.title === s.music)) s.yt.description = s.yt.description.replace('\n\n#chess', `\n\nMusic: "${s.music}" by ${LIB.artist}, slowed and edited. ${LIB.licence} ${LIB.link}\n\n#chess`);
+  return s;
+}
+
 // ---------- the pool ----------
 export function pool() {
-  const list = JSON.parse(readFileSync(at('data/pack.json'), 'utf8')).filter(r => { const t = r[4].split(' '), k = r[2].split(' ').length / 2; return t.includes('mate') && k >= 2 && k <= 5 && r[3] >= 1000 && !t.includes('promotion') && !t.includes('enPassant') && !t.includes('castling'); })
+  const list = [...JSON.parse(readFileSync(at('data/pack.json'), 'utf8')), ...JSON.parse(readFileSync(at('reels/puzzles.json'), 'utf8'))].filter(r => { const t = r[4].split(' '), k = r[2].split(' ').length / 2; return t.includes('mate') && k >= 2 && k <= 5 && r[3] >= 600 && !t.includes('promotion') && !t.includes('enPassant') && !t.includes('castling'); })
     .map(r => { const c = new Chess(r[1]), m = r[2].split(' '); c.move(m[0]); return { id: r[0], fen: c.fen(), moves: m.slice(1), rating: r[3], themes: r[4].split(' '), depth: r[5], trap: r[6] }; });
   const games = CLASSICS.filter(g => FAMOUS[g.id]).map(g => { const c = new Chess(); c.loadPgn(g.pgn); const h = c.history({ verbose: true }), k = FAMOUS[g.id] * 2 - 1; return { id: 'game-' + g.id, fen: h[h.length - k].before, moves: h.slice(-k).map(m => m.lan), themes: ['sacrifice'], depth: 0, trap: '', game: { title: g.title, white: g.white, black: g.black, place: g.event.replace(/ \(.*/, ''), year: g.year } }; });
   return { list, games };
@@ -144,7 +158,7 @@ export async function choose(used, wanted = '') {
   try {
     if (wanted) { const p = [...list, ...games].find(x => x.id === wanted); if (!p) throw Error('No such puzzle: ' + wanted); const s = await plan(fish, p); if (!s) throw Error(wanted + ' does not make a good reel (no two fair wrong answers, or not a forced mate)'); return s; }
     const g = games.filter(x => !seen.has(x.id)), fresh = list.filter(x => !seen.has(x.id)).map(p => [wow(p) + rnd() * 5, p]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
-    const order = used.length % 6 === 0 ? [...g, ...fresh] : [...fresh, ...g];
+    const order = used.length % 25 === 24 ? [...g, ...fresh] : [...fresh, ...g];
     for (const p of order.slice(0, 60)) { const s = await plan(fish, p); if (s) return s; console.log('skipped', p.id); }
     throw Error('No fresh puzzle left');
   } finally { fish.quit(); }
@@ -152,8 +166,8 @@ export async function choose(used, wanted = '') {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , OUT = 'out/story.json', LOG = '', ID = ''] = process.argv, log = LOG && existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : [];
-  const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-12).map(x => x.title));
+  const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title)); dress(s, log);
   s.yt.title = [...s.yt.titles.slice(s.yt.start), ...s.yt.titles.slice(0, s.yt.start)].find(t => !last.has(t)) || s.yt.titles[s.yt.start];
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(s, null, 1));
-  console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + '  (' + o.eval + ')'}`)); console.log(' ' + s.yt.title);
+  console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + '  (' + o.eval + ')'}`)); console.log(` ${s.yt.title}\n music: ${s.music}, board: ${s.look}`);
 }

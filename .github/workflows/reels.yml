@@ -1,8 +1,8 @@
 name: Chess reel
-# Every day: pick a new puzzle, film it, write its music and post it to YouTube. Settings: reels/config.json.
+# Every day, 5 to 10 times: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
-  schedule: [{cron: "17 6 * * *"}]
+  schedule: [{cron: "17 4 * * *"}]
   workflow_dispatch:
     inputs:
       post:
@@ -30,7 +30,7 @@ jobs:
         env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", EVENT: "${{ github.event_name }}"}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then echo 'runs=[1]' >> "$GITHUB_OUTPUT"
-          elif python3 reels/youtube.py ready; then echo "runs=$(jq -c '[range(1; ([.per_day, 5] | min) + 1)]' reels/config.json)" >> "$GITHUB_OUTPUT"
+          elif python3 reels/youtube.py ready; then echo "runs=$(python3 reels/youtube.py count)" >> "$GITHUB_OUTPUT"
           else echo "::notice::YouTube is not connected yet, so there is no daily reel. See reels/README.md."; echo 'runs=[]' >> "$GITHUB_OUTPUT"; fi
   reel:
     needs: plan
@@ -40,25 +40,39 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - id: room
+        name: Does YouTube still take uploads today?
+        env: {EVENT: "${{ github.event_name }}"}
+        run: if [ "$EVENT" = workflow_dispatch ] || python3 reels/youtube.py room; then echo "ok=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::Skipped, the daily upload limit was reached."; fi
       - uses: actions/setup-node@v4
+        if: steps.room.outputs.ok
         with: {node-version: 22}
       - uses: actions/setup-python@v5
+        if: steps.room.outputs.ok
         with: {python-version: "3.12"}
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core
+        if: steps.room.outputs.ok
       - run: pip install -q numpy scipy cryptography google-api-python-client google-auth
+        if: steps.room.outputs.ok
       - run: npm ci --prefix reels --no-audit --no-fund
+        if: steps.room.outputs.ok
       - name: Pick a new puzzle
+        if: steps.room.outputs.ok
         env: {PUZZLE: "${{ inputs.puzzle }}"}
         run: mkdir -p out && python3 reels/youtube.py log > out/log.json && node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
       - name: Write the music
+        if: steps.room.outputs.ok
         run: python3 reels/score.py out/story.json out/music.wav
       - name: Film the reel
+        if: steps.room.outputs.ok
         run: node reels/render.mjs out/story.json out/reel.mp4 out/music.wav
       - name: Check the finished file
+        if: steps.room.outputs.ok
         run: python3 reels/check.py out/story.json out/reel.mp4
       - uses: actions/upload-artifact@v4
+        if: steps.room.outputs.ok
         with: {name: "chess-reel-${{ matrix.n }}", path: "out/reel.mp4\nout/story.json", retention-days: 30}
       - name: Post to YouTube
-        if: github.event_name == 'schedule' || !startsWith(inputs.post, 'no')
+        if: steps.room.outputs.ok && (github.event_name == 'schedule' || !startsWith(inputs.post, 'no'))
         env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", POST: "${{ inputs.post }}"}
         run: python3 reels/youtube.py upload out/story.json out/reel.mp4 "$POST"

@@ -1,0 +1,107 @@
+{
+ "artist": "Kevin MacLeod (incompetech.com)",
+ "licence": "CC BY 4.0",
+ "link": "https://creativecommons.org/licenses/by/4.0/",
+ "tracks": [
+  {
+   "title": "Dark Fog",
+   "file": "Dark_Fog.ogg",
+   "speed": 0.84
+  },
+  {
+   "title": "Volatile Reaction",
+   "file": "Volatile_Reaction.ogg",
+   "speed": 0.8
+  },
+  {
+   "title": "Cyborg Ninja",
+   "file": "Cyborg_Ninja.ogg",
+   "speed": 0.8
+  },
+  {
+   "title": "Black Vortex",
+   "file": "Black_Vortex.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Darkling",
+   "file": "Darkling.ogg",
+   "speed": 0.84
+  },
+  {
+   "title": "Crossing the Chasm",
+   "file": "Crossing_the_Chasm.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Clash Defiant",
+   "file": "Clash_Defiant.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Hitman",
+   "file": "Hitman.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Movement Proposition",
+   "file": "Movement_Proposition.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Heroic Age",
+   "file": "Heroic_Age.ogg",
+   "speed": 0.86
+  },
+  {
+   "title": "Harmful or Fatal",
+   "file": "Harmful_or_Fatal.ogg",
+   "speed": 0.84
+  },
+  {
+   "title": "Raving Energy",
+   "file": "Raving_Energy.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Deep Haze",
+   "file": "Deep_Haze.ogg",
+   "speed": 0.84
+  },
+  {
+   "title": "Cipher",
+   "file": "Cipher.ogg",
+   "speed": 0.84
+  },
+  {
+   "title": "Voxel Revolution",
+   "file": "Voxel_Revolution.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Relent",
+   "file": "Relent.ogg",
+   "speed": 0.88
+  },
+  {
+   "title": "Gymnopedie No 1",
+   "file": "Gymnopedie_No_1.ogg",
+   "speed": 0.86
+  },
+  {
+   "title": "Dance of the Sugar Plum Fairy",
+   "file": "Dance_of_the_Sugar_Plum_Fairy.ogg",
+   "speed": 0.82
+  },
+  {
+   "title": "Investigations",
+   "file": "Investigations.ogg",
+   "speed": 0.84
+  },
+  {
+   "title": "Rocket",
+   "file": "Rocket.ogg",
+   "speed": 0.84
+  }
+ ]
+}

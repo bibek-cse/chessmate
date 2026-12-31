@@ -23,7 +23,8 @@ const amb=new T.HemisphereLight(0xe2eaff,0x223344,1);S.add(key,key.target,rim,ri
 
 // ---------- board
 const std=(c,r,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const lightM=std(0xc3cad6,.62),darkM=std(0x3d5479,.6),frameM=std(0x141d2e,.35),tableM=std(0x0b111c,.7);
+const LOOK={slate:[0xc3cad6,0x3d5479,'#33456a'],emerald:[0xc9cfc0,0x2c6350,'#235543'],walnut:[0xd3c2a2,0x74482c,'#6a4127'],violet:[0xcac6da,0x574a86,'#4a3f78']}[Y.look]||[0xc3cad6,0x3d5479,'#33456a'];
+const lightM=std(LOOK[0],.62),darkM=std(LOOK[1],.6),frameM=std(0x141d2e,.35),tableM=std(0x0b111c,.7);
 const box=new T.BoxGeometry(1,.2,1);const cells={};
 for(let f=0;f<8;f++)for(let r=0;r<8;r++){const n='abcdefgh'[f]+(r+1),m=new T.Mesh(box,(f+r)%2?lightM:darkM);const[x,z]=sq(n);m.position.set(x,-.1,z);m.receiveShadow=true;S.add(m);cells[n]=m}
 const fr=new T.Mesh(new T.BoxGeometry(8.5,.3,8.5),frameM);fr.position.y=-.17;fr.receiveShadow=true;S.add(fr);
@@ -168,7 +169,7 @@ function overlay(f){const fl=flat(f);
  head(Y.sideName.toUpperCase()+' TO MOVE','Three tempting ideas. Only one forces mate.',f,162,300);
  if(f>=300&&f<456){const n=5-Math.floor((f-300)/30),u=((f-300)%30)/30,k=inout(f,300,456,6,6);txt('WHICH ONE?',54,232,84,{a:k});txt('Comment A, B or C before time runs out.',56,292,38,{font:'Inter',w:500,a:k*.92});
   if(n>0){X.save();X.globalAlpha=k;X.lineWidth=12;X.strokeStyle='rgba(255,255,255,.18)';X.beginPath();X.arc(950,212,64,0,7);X.stroke();X.strokeStyle=n<=2?RED:AMB;X.lineCap='round';X.beginPath();X.arc(950,212,64,-Math.PI/2,-Math.PI/2+6.283*(1-(f-300)/150));X.stroke();X.restore();const z=1+.35*(1-eo(u*4));X.save();X.translate(950,212);X.scale(z,z);txt(''+n,0,28,76,{al:'center',a:k,col:n<=2?RED:INK});X.restore()}}
- if(fl>.02){const lab=(t,x,z,c)=>{const p=proj(x,0,z);txt(t,p[0],p[1],22,{font:'Inter',w:700,al:'center',a:fl*.9,col:c,sh:false})};for(let i=0;i<8;i++){lab('abcdefgh'[FLIP>0?i:7-i],i-3.5+.4,3.95,i%2?'#33456a':'#EDF1F8');lab(''+(FLIP>0?i+1:8-i),-3.92,3.5-i-.28,i%2?'#33456a':'#EDF1F8')}}
+ if(fl>.02){const lab=(t,x,z,c)=>{const p=proj(x,0,z);txt(t,p[0],p[1],22,{font:'Inter',w:700,al:'center',a:fl*.9,col:c,sh:false})};for(let i=0;i<8;i++){lab('abcdefgh'[FLIP>0?i:7-i],i-3.5+.4,3.95,i%2?LOOK[2]:'#EDF1F8');lab(''+(FLIP>0?i+1:8-i),-3.92,3.5-i-.28,i%2?LOOK[2]:'#EDF1F8')}}
  if(f>=178&&f<740){const same={};OPT.forEach(q=>{const g=eo(pr(f,q.at,q.at+16)),w=q.answer&&f>=704;let al=.92*(1-ss(pr(f,456,466)));if(w)al=.95*(1-ss(pr(f,724,738)));
   const k=same[q.from]=(same[q.from]||0)+1;if(f<466||w){arrow(q.from,q.to,q.c,al,w?eo(pr(f,704,716)):g);const[ax,az]=sq(q.from),p=proj(ax,0,az);badge(q.l,p[0]+(k==1?-38:38),p[1]+(k==3?-38:36),23,q.c,al*pr(f,q.at,q.at+6))}})}
  // eliminations
