@@ -249,3 +249,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 4px;b
 .short-list a{font-size:22px;min-width:44px;text-align:center;line-height:44px}
 .short-list button:hover{color:var(--gold)}
 @media(min-width:760px){.short-body{display:grid;grid-template-columns:1fr 1fr;gap:26px}.short-library{margin:0;max-height:72dvh;overflow:auto}}
+
+.short-list button[aria-current="true"]{color:var(--gold)}
+.short-note{margin:0 0 8px}
