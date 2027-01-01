@@ -74,7 +74,7 @@ export async function plan(fish, g, log = [], parent = null) {
   const three = bad.map(w => w.m); three.splice(at, 0, answer);
   // Two cards must never read the same: add who moves, then where.
   const cap1 = m => NAME[m.piece][0].toUpperCase() + NAME[m.piece].slice(1), ways = [say, m => m.captured ? `${cap1(m)} takes ${NAME[m.captured]}` : say(m), m => `${cap1(m)} ${m.captured ? 'takes' : 'to'} ${m.to}`, m => `${cap1(m)} ${m.from} to ${m.to}`];
-  const words = ways.map(f => three.map(f)).find(w => new Set(w).size === 3) || three.map(ways[3]), options = three.map((m, i) => [m.san.replace('#', '+'), words[i]]);
+  const words = ways.map(f => three.map(f)).find(w => new Set(w).size === 3) || three.map(ways[3]), options = three.map((m, i) => [m.san.replace('#', '+'), words[i], m.from, m.to, m.piece]);
 
   const winner = side === 'w' ? g.w : g.b, loser = side === 'w' ? g.b : g.w, known = g.she !== undefined, he = known ? (g.she ? 'She' : 'He') : winner[1], his = known ? (g.she ? 'her' : 'his') : take.captured === 'q' ? 'the' : 'a', foeOwn = known ? (g.lshe ? 'Her' : 'His') : 'The king’s';
   const W = { foe: foeOwn }, gave = NAME[take.captured], deficit = -r.points[P], men = lostMen(r.fens[P], side); if (deficit < 3) return null;

@@ -10,13 +10,14 @@ Set `"edit": "quiz"` for the original 3D quiz renderer.
 
 ## Videos and their Shorts
 
-Every day the job makes 3–4 longer 16:9 videos (`lessons_per_day`) and 7–12 Shorts (`per_day`). **Every Short belongs to one of the videos.** It ends with a card that names the video, and its description links it. A Short is never released before its video is public.
+Between 06:00 IST and the next 06:00 IST the job publishes 7–12 videos in all (`per_day`), at random times. The number is random and never the same two days in a row. About one in four is a longer 16:9 video (`longer_share`), the rest are Shorts. **Every Short belongs to one of the videos.** It ends with a card that names the video, and its description links it. A Short is never released before its video is public.
 
 | Longer video | Its Shorts |
 |---|---|
 | **Game analysis** (`analysis.mjs`): a whole real game with the opening, the mistakes, an evaluation bar, the sacrifice, a 10-second question and what to learn | First the story of the sacrifice (`story.mjs`), then other key moments of the same game |
 | **Lesson** (`lesson.mjs`): a tactic, mating pattern, quiet idea, endgame or opening | New positions on the same tactic, or traps from the same opening |
 
+- While viewers choose, each option is an arrow on the board with the letter and colour of its card (`choices.js`), so nobody needs to know square names such as e6.
 - `long.mjs` picks the next video. Analyses and lessons take turns (`analysis_share`).
 - `child.mjs` picks the next Short. The newest video gets its Shorts first (`shorts_per_video`), then whichever video has the fewest, so old videos keep getting new Shorts.
 - Games come from `stories.json` (collected from the public databases at [rozim/ChessData](https://github.com/rozim/ChessData)), and every third analysis looks for a newly played game on Lichess. Each game is analysed once.
@@ -55,7 +56,7 @@ From then on it runs by itself. GitHub skips many scheduled runs, so the job ask
 
 | Setting | Meaning |
 |---|---|
-| `per_day` | Reels a day: `[7, 12]` picks a random number between the two each day. 12 is the most |
+| `per_day` | Videos a day, Shorts and longer ones together: `[7, 12]` picks a random number between the two each day, never the same one twice in a row. 12 is the most. `python3 reels/youtube.py count` lists the next two weeks |
 | `minutes_apart` | The shortest time between two reels |
 | `visibility` | `public` (goes live at its scheduled time), `unlisted` or `private` |
 | `release_windows_utc` | The publishing day starts at 06:00 IST and ends just before the next 06:00 IST. Scheduled public times count toward that day, including releases queued earlier. Retries fill remaining slots only. |

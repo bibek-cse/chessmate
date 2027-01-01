@@ -1,4 +1,5 @@
 import {boards,sets} from './designs.js';
+import {CHOICE,drawChoices,drawTargets} from './choices.js';
 import * as T from 'three';
 import {SVGLoader} from 'three/addons/loaders/SVGLoader.js';
 
@@ -120,11 +121,13 @@ function study(f){
    const [a,b]=xy(square);
    x.fillStyle=appBoard?'rgba(240,190,78,.5)':'#33ffe690';x.fillRect((a-.5)*size,(b-.5)*size,size,size);
  }
- // All pieces are drawn equally here. Nothing points to a solution during voting.
+ const grown=s.options.map((_,i)=>cl((f-s.t.choices[i]+4)/16));if(!recap)drawTargets(x,s.options,xy,size,grown);
+ // All pieces are drawn equally here. The three options get arrows of equal strength, so nothing gives the answer away.
  for(const [sq,key] of Object.entries(recap?result:main[0].before)){
    const [a,b]=xy(sq);
    x.drawImage(sprites[key],(a-.5)*size,(b-.5)*size,size,size);
  }
+ if(!recap)drawChoices(x,s.options,xy,size,grown);
  x.restore();
  if(!appBoard)for(let i=0;i<8;i++){
    const j=s.side==='w'?i:7-i;
@@ -144,8 +147,8 @@ function study(f){
      if(!a)return;
      x.save();x.globalAlpha=a;x.translate(214+326*i,1492+35*(1-a));
      rect(-151,-73,302,146,22,'#f6f4ed');
-     dot(-97,-15,32,ink);label(o.l,-97,-15,37,gold);
-     label(o.san,39,-16,57,ink,165);label(o.label,0,40,27,ink,274,'Inter');x.restore();
+     rect(-151,55,302,18,[0,0,22,22],CHOICE[i]);dot(-97,-15,35,ink);dot(-97,-15,31,CHOICE[i]);label(o.l,-97,-14,38,ink);
+     label(o.san,39,-16,57,ink,165);label(o.label,0,35,27,ink,274,'Inter');x.restore();
    });
    if(countdown){
      const left=s.t.lock-f, color=left<=60?red:gold;

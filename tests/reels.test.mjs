@@ -50,7 +50,7 @@ for d in range(200):
     assert t > now + timedelta(minutes=30) and any(a <= m <= b or a <= m + 1440 <= b for a, b in w), t
     assert all(abs(t - datetime.fromisoformat(x['public_at'])) >= timedelta(minutes=y.CFG['minutes_apart']) for x in log); log.append({'public_at': t.isoformat()})
 assert max(datetime.fromisoformat(x['public_at']) for x in log) < datetime(2027, 1, 1, tzinfo=timezone.utc) + timedelta(days=21, hours=4)
-assert all(7 <= y.count() <= 12 for _ in range(50))
+n = [y.count(datetime(2027, 1, 1).date() + timedelta(days=i)) for i in range(60)]; assert set(n) <= set(range(7, 13)) and all(a != b for a, b in zip(n, n[1:]))
 b = y.body({'yt': {'title': 'x', 'description': 'y', 'tags': []}}, 'public', t); assert b['status']['privacyStatus'] == 'private' and b['status']['publishAt'].endswith('Z')
 assert y.box('a').decrypt(y.box('a').encrypt(b'token')) == b'token'
 print('ok')`;
@@ -167,4 +167,15 @@ test('prediction Shorts keep the app board across uploads unless rotation is req
     log.push(s);
   }
   assert.notEqual(dress(predictionEdit(replay(featured[0])),log,undefined,'rotate').look,'app');
+});
+
+test('each option is drawn as an arrow with its own colour, and letters never leave the board or cover each other', async () => {
+  const { drawChoices, CHOICE } = await import('../reels/choices.js'), xy = k => [k.charCodeAt(0) - 100.5, 4.5 - Number(k[1])];
+  for (const list of [[['f7', 'd8', 'n'], ['f7', 'h8', 'n'], ['f7', 'h6', 'n']], [['d6', 'e7', 'b'], ['d5', 'e7', 'n'], ['f3', 'f8', 'q']], [['b8', 'c8', 'q'], ['b8', 'c7', 'q'], ['a1', 'a8', 'r']]]) {
+    const at = [], spots = []; let here = [0, 0];
+    const x = new Proxy({}, { get: (_, k) => k === 'translate' ? (a, b) => { here = [a / 120, b / 120]; } : k === 'fillText' ? t => { at.push(t); spots.push(here); } : () => {}, set: () => true });
+    drawChoices(x, list.map(([from, to, piece]) => ({ from, to, piece })), xy, 120, [1, 1, 1]);
+    assert.deepEqual(at, ['A', 'B', 'C']); assert.equal(new Set(CHOICE).size, 3);
+    spots.forEach((p, i) => { assert.ok(p.every(v => Math.abs(v) <= 3.75)); spots.slice(i + 1).forEach(q => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > .5)); });
+  }
 });

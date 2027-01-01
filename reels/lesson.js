@@ -1,5 +1,6 @@
 // Draws one frame of a 16:9 lesson. Same look as the "predict" Shorts in quick-scene.js: palette, pieces, camera, glows, badges and cards.
 // The plan comes from lesson.mjs and its timing from lesson_audio.py. window.draw(frame) returns a JPEG.
+import {CHOICE,drawChoices,drawTargets} from './choices.js';
 import * as T from 'three';import {SVGLoader} from 'three/addons/loaders/SVGLoader.js';
 const S=await(await fetch('/story.json')).json(),E=S.events,END=S.t.total/S.fps,cv=document.querySelector('#o'),x=cv.getContext('2d'),W=1920,H=1080;cv.width=W;cv.height=H;
 const cyan='#56ffea',gold='#ffd461',ivory='#fffaf0',ink='#101419',red='#ff695a',green='#98ee99',cream='#f6f4ed';
@@ -53,6 +54,7 @@ function board(t,s){
  for(const m of s.marks){if(m[0]==='s')Q(m[1],COL[m[2]],mk*(.58+.14*Math.sin(t*5)));if(m[0]==='x')Q(m[1],red,mk*.72)}
  const mate=s.ev[0]==='#'&&(!s.e.mv||dt>=0);if(mate){const lo=s.ev==='#b'?'wk':'bk',q=Object.keys(s.after).find(q=>s.after[q]===lo);Q(q,red,s.e.mv?ease(0,8,dt)*.85:.8)}
  const piece=(key,a,b,sc=1,glow='',al=1)=>{x.save();x.globalAlpha=al;x.translate(a*size,b*size);x.scale(sc,sc);x.shadowBlur=glow?30:6;x.shadowColor=glow||'#0006';x.shadowOffsetY=glow?0:5;x.drawImage(sprites[key],-size/2,-size/2,size,size);x.restore()};
+ const fx=q=>xy(q,fl),grown=s.e.pick?.map((_,i)=>i>=s.e.show?0:i===s.e.show-1&&s.pp?.show!==s.e.show?cl((t-s.t-.1)/.5):1);if(grown)drawTargets(x,s.e.pick,fx,size,grown);
  const rs=s.reset?ease(s.t,s.t+.4,t):1;
  if(s.reset&&rs<1&&s.pf===fl)for(const q in s.prev)piece(s.prev[q],...xy(q,fl),1,'',1-rs);
  if(s.e.mv){for(const q in L.before){if(q===L.a||(q===L.b&&dt>=0)||q===L.rook?.[0]||(q===L.ep&&dt>=0))continue;piece(L.before[q],...xy(q,fl),q===L.b?1-.75*ease(-4,0,dt):1,'',rs)}
@@ -63,6 +65,7 @@ function board(t,s){
  for(const m of s.marks){if(m[0]==='a')arrowG(xy(m[1],fl),xy(m[2],fl),size,COL[m[3]],eo((t-s.kt)/.4));
   if(m[0]==='o'){const[u,v]=xy(m[1],fl),z=.2+.025*Math.sin(t*6+u*2);x.save();x.globalAlpha=mk;x.shadowBlur=26;x.shadowColor=cyan;disc(u*size,v*size,size*z,cyan);x.shadowBlur=0;label('?',u*size,v*size+2,size*.27,ink,80,'Inter');x.restore()}
   if(m[0]==='x'&&mk>0){const[u,v]=xy(m[1],fl);badge((u+.36)*size,(v-.36)*size,size,'×',red,mk)}}
+ if(s.e.pick)drawChoices(x,s.e.pick,fx,size,grown);
  if(L&&dt>=0&&!s.e.clean){const[u,v]=xy(L.b,fl);badge((u+(u>3?-.43:.43))*size,(v+(v<-3?.43:-.42))*size,size,L.badge,L.tint,1+pulse*.4)}
  x.restore();
  // soft edges, like the zoomed view of the Shorts
@@ -74,7 +77,7 @@ function evalBar(t,s){if(!S.bar)return;const k=s.e.cp!=null?ease(s.t+(s.e.mv?.55
 function cards(p,y,s,t){p.cards.forEach((c,i)=>{if(i>=p.show)return;const neu=i===p.show-1&&(!s.pp||s.pp.cards?.[0][0]!==p.cards[0][0]||s.pp.show<p.show),a=neu?ease(s.pt,s.pt+.35,t):1,miss=p.miss?.includes(i),hit=p.hit===i,foc=p.focus===i;
  x.save();x.globalAlpha=a*(miss&&!foc?.38:p.focus!=null&&!foc?.55:1);x.translate(CX+(i-1)*250,y+35*(1-a));const z=hit?1.05+.02*Math.sin(t*5):1;x.scale(z,z);if(hit){x.shadowBlur=40;x.shadowColor=cyan}rect(-117,-72,234,144,20,hit?cyan:cream);x.shadowBlur=0;
  if(foc&&!miss){x.lineWidth=7;x.strokeStyle=gold;x.beginPath();x.roundRect(-117,-72,234,144,20);x.stroke()}
- disc(-74,-16,30,ink);label('ABC'[i],-74,-15,35,hit?cyan:gold);label(c[0],38,-17,54,ink,140);label(c[1],0,42,26,ink,214,'Inter');
+ if(!hit)rect(-117,56,234,16,[0,0,20,20],CHOICE[i]);disc(-74,-16,33,ink);disc(-74,-16,29,CHOICE[i]);label('ABC'[i],-74,-15,35,ink);label(c[0],38,-17,54,ink,140);label(c[1],0,36,26,ink,214,'Inter');
  if(miss){const k=foc?ease(s.pt+.55,s.pt+.85,t):1;x.strokeStyle=red;x.lineWidth=11;x.lineCap='round';x.beginPath();x.moveTo(-100,54);x.lineTo(-100+200*k,54-108*k);if(k>0)x.stroke()}x.restore()})}
 function timer(t,s,y){const n=s.e.count,left=Math.max(0,n-(t-s.t)),hot=left<=3,c=hot?red:gold,u=(t-s.t)%1;label(s.p.cards?'Pick A, B or C':'Find the move',CX-95,y,64,ivory,520);x.save();x.translate(CX+225,y);const z=1+.3*(1-eo(u*4));x.scale(z,z);label(String(Math.ceil(left)),0,2,128,c);x.restore();rect(CX-360,y+92,720,16,8,'#444857');if(left>0)rect(CX-360,y+92,Math.max(16,720*left/n),16,8,c);label('Pause the video for more time',CX,y+152,28,'#a8b4c9',700,'Inter')}
 function moves(p,t,s,y){const rows=Math.ceil(p.line.length/2);for(let r=0;r<rows;r++)for(const q of[0,1]){const i=r*2+q;if(!p.line[i]||i>=p.n){if(q===0&&i<p.line.length){label((r+(p.from||1))+'.',CX-270,y+r*76,46,'#444e61',60,'Anton','left')}continue}const now=i===p.n-1,neu=now&&s.e.mv&&s.pt===s.t&&!p.alt,a=neu?ease(s.last.land,s.last.land+.15,t):1,sol=p.mine?(p.mine==='w')===(q===0):q===0,col=p.line[i].endsWith('#')?gold:sol?cyan:green;if(q===0)label((r+(p.from||1))+'.',CX-270,y+r*76,46,'#8893a8',60,'Anton','left');x.save();x.globalAlpha=a*(now?1:.78);label(p.line[i],CX-205+q*260,y+r*76,now?62:54,now?col:ivory,230,'Anton','left');x.restore()}}
