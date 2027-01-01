@@ -4,8 +4,8 @@
   "edit": "predict",
   "music": "memory-reboot",
   "visibility": "public",
-  "per_day": [5, 10],
+  "per_day": [7, 12],
   "google_client_id": "606702158512-mocj9es3er44cj5s2d661v5erduei0hs.apps.googleusercontent.com",
-  "release_windows_utc": [["09:30", "27:30"]],
+  "release_windows_utc": [["00:30", "24:29"]],
   "minutes_apart": 60
 }

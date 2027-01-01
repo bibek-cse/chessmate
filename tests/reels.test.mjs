@@ -2,7 +2,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 import { Chess } from '../js/chess.js'; import { Fish, plan, pool, dress, LIB } from '../reels/pick.mjs';
 const cfg = JSON.parse(readFileSync(new URL('../reels/config.json', import.meta.url), 'utf8'));
 
-test('reel settings make sense', () => { assert.match(cfg.channel, /^@[\w.-]+$/); assert.ok(['public', 'unlisted', 'private'].includes(cfg.visibility)); const n = [cfg.per_day].flat(); assert.ok(n.every(x => x >= 1 && x <= 10) && n[0] <= n.at(-1)); assert.ok(cfg.minutes_apart >= 30); });
+test('reel settings make sense', () => { assert.match(cfg.channel, /^@[\w.-]+$/); assert.ok(['public', 'unlisted', 'private'].includes(cfg.visibility)); const n = [cfg.per_day].flat(); assert.ok(n.every(x => x >= 1 && x <= 12) && n[0] <= n.at(-1)); assert.ok(cfg.minutes_apart >= 30); });
 test('there are enough puzzles, and every one ends in mate', () => { const { list, games } = pool(); assert.ok(list.length > 5000 && new Set(list.map(p => p.id)).size === list.length); for (const p of [...list, ...games]) { const c = new Chess(p.fen); for (const m of p.moves) c.move(m); assert.ok(c.isCheckmate(), p.id); } });
 test('a reel plan is legal, timed and has one right answer', async () => {
   const { list, games } = pool(), fish = await new Fish().init(); let n = 0;
@@ -50,7 +50,7 @@ for d in range(200):
     assert t > now + timedelta(minutes=30) and any(a <= m <= b or a <= m + 1440 <= b for a, b in w), t
     assert all(abs(t - datetime.fromisoformat(x['public_at'])) >= timedelta(minutes=y.CFG['minutes_apart']) for x in log); log.append({'public_at': t.isoformat()})
 assert max(datetime.fromisoformat(x['public_at']) for x in log) < datetime(2027, 1, 1, tzinfo=timezone.utc) + timedelta(days=21, hours=4)
-assert all(5 <= y.count() <= 10 for _ in range(50))
+assert all(7 <= y.count() <= 12 for _ in range(50))
 b = y.body({'yt': {'title': 'x', 'description': 'y', 'tags': []}}, 'public', t); assert b['status']['privacyStatus'] == 'private' and b['status']['publishAt'].endswith('Z')
 assert y.box('a').decrypt(y.box('a').encrypt(b'token')) == b'token'
 print('ok')`;

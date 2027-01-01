@@ -1,9 +1,9 @@
 name: Chess reel
-# Every day, 5 to 10 times: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
+# Every day, 7 to 12 times: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
-  # Recheck the same daily target at 09:47, 13:47 and 17:47 IST.
-  schedule: [{cron: "17 4,8,12 * * *"}]
+  # Recheck the same daily target at 06:07, 10:07, 14:07, 18:07, 22:07 and 02:07 IST.
+  schedule: [{cron: "37 0,4,8,12,16,20 * * *"}]
   workflow_dispatch:
     inputs:
       post:

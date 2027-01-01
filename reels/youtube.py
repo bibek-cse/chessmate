@@ -60,20 +60,33 @@ def room(now=None):
 
 
 def count(rnd=random):
-    """A number between the two in per_day, so no two days look the same. Never more than 10."""
+    """A number between the two in per_day, so no two days look the same. Never more than 12."""
     n = CFG["per_day"]
     a, b = n if isinstance(n, list) else (n, n)
-    return max(1, min(10, rnd.randint(a, b)))
+    return max(1, min(12, rnd.randint(a, b)))
+
+
+def minutes(value):
+    h, m = map(int, value.split(":"))
+    return 60*h + m
+
+
+def cycle(now):
+    """Start of the publishing day in UTC. 00:30 UTC is 06:00 IST."""
+    offset = timedelta(minutes=minutes(CFG["release_windows_utc"][0][0]))
+    return (now.astimezone(timezone.utc)-offset).replace(hour=0, minute=0, second=0, microsecond=0)+offset
+
+
+def public_time(row):
+    value = row.get("public_at") or (row.get("made") if row.get("visibility") == "public" else None)
+    return datetime.fromisoformat(value) if value else None
 
 
 def remaining(log, now=None):
-    """Use one daily target across delayed cron runs and their retries."""
-    now = now or datetime.now(timezone.utc)
-    day = now.astimezone(timezone.utc).date()
-    target = count(random.Random(HANDLE + day.isoformat()))
-    done = {row["video"] for row in log
-            if row.get("visibility") == "public" and row.get("made")
-            and datetime.fromisoformat(row["made"]).astimezone(timezone.utc).date() == day}
+    start = cycle(now or datetime.now(timezone.utc))
+    target = count(random.Random(HANDLE + start.date().isoformat()))
+    done = {row["video"] for row in log if row.get("video")
+            and (t := public_time(row)) and start <= t < start + timedelta(days=1)}
     return max(0, target - len(done))
 
 
@@ -188,19 +201,35 @@ def brand():
 
 
 # ---------- upload ----------
-def release(log, now=None, rnd=random):
-    """A random free minute in the next window, kept apart from every other reel, so times differ every day."""
-    now = now or datetime.now(timezone.utc)
+def release(log, now=None, rnd=random, scheduled=False):
+    """Spread remaining releases across available slots without crowding the next reset."""
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     apart = timedelta(minutes=CFG["minutes_apart"])
-    taken = [datetime.fromisoformat(x["public_at"]) for x in log if x.get("public_at")]
-    mins = lambda s: int(s[:2]) * 60 + int(s[3:])
-    for day in range(-1, 7):
-        base = (now + timedelta(days=day)).replace(hour=0, minute=0, second=0, microsecond=0)
-        free = [t for a, b in CFG["release_windows_utc"] for m in range(mins(a), mins(b) + 1)
-                for t in [base + timedelta(minutes=m)] if t > now + timedelta(minutes=30) and all(abs(t - x) >= apart for x in taken)]
-        if free:
-            return rnd.choice(free)
-    return now + timedelta(days=7)
+    taken = sorted(t for row in log if (t := public_time(row)) and t > now-apart)
+    start = cycle(now)
+    for day in range(1 if scheduled else 8):
+        base = start + timedelta(days=day)
+        need = remaining(log, base)
+        if scheduled and not need:
+            return None
+        midnight = base.replace(hour=0, minute=0)
+        earliest = now + timedelta(minutes=30)
+        slots = []
+        for a, b in CFG["release_windows_utc"]:
+            for m in range(minutes(a), minutes(b)+1):
+                t = midnight + timedelta(minutes=m)
+                if t <= earliest or (slots and t-slots[-1] < apart):
+                    continue
+                if all(abs(t-x) >= apart for x in taken):
+                    slots.append(t)
+        if slots:
+            if not scheduled:
+                return rnd.choice(slots)
+            # Reserve space for later renders, picking from the first share of free slots.
+            return rnd.choice(slots[:max(1, len(slots)//need)])
+    if scheduled:
+        return None
+    stop("No available release slot")
 
 
 def body(story, visibility, when=None):
@@ -232,13 +261,20 @@ def upload(story_file, video, visibility=""):
         stop("Effects-only export: choose Add sound in the YouTube Shorts app before posting.")
     if visibility not in ("private", "unlisted", "public"):
         stop("Visibility must be private, unlisted or public")
-    api, log = login(), load_log()
+    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    raw = read_branch(LOG, "log.json")
+    if scheduled and not raw:
+        stop("Upload history unavailable. Refusing a duplicate upload.")
+    api, log = login(), json.loads(raw or b"[]")
     verify(api)
     vid, when = on_channel(api, story["id"]), None
     if vid:
         print("Already on the channel:", vid)
     else:
-        when = release(log) if visibility == "public" else None
+        when = release(log, scheduled=scheduled) if visibility == "public" else None
+        if scheduled and visibility == "public" and not when:
+            print("No further releases available in this publishing day.")
+            return
         try:
             vid = api.videos().insert(part="snippet,status", body=body(story, visibility, when), notifySubscribers=visibility == "public",
                                       media_body=MediaFileUpload(video, mimetype="video/mp4", resumable=True)).execute(num_retries=3)["id"]

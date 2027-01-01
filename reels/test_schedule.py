@@ -10,12 +10,39 @@ class ScheduleTest(unittest.TestCase):
     def test_retry(self):
         now = datetime(2027, 1, 1, 4, 17, tzinfo=timezone.utc)
         target = youtube.remaining([], now)
-        self.assertTrue(5 <= target <= 10)
+        self.assertTrue(7 <= target <= 12)
         row = dict(video='1', made=now.isoformat(), visibility='public')
         log = [row, row, dict(row, video='p', visibility='private'),
                dict(row, video='old', made=(now-timedelta(days=1)).isoformat())]
         self.assertEqual(youtube.remaining(log, now+timedelta(hours=8)), target-1)
         self.assertEqual(youtube.remaining([dict(row, video=str(i)) for i in range(target)], now), 0)
+
+    def test_reset_and_prebooked_releases(self):
+        start = datetime(2027, 1, 2, 0, 30, tzinfo=timezone.utc)
+        before = start - timedelta(seconds=1)
+        self.assertEqual(youtube.cycle(before), start-timedelta(days=1))
+        self.assertEqual(youtube.cycle(start), start)
+        row = dict(video='v', made=before.isoformat(), public_at=start.isoformat(), visibility='public')
+        self.assertEqual(youtube.remaining([row], before), youtube.remaining([], before))
+        self.assertEqual(youtube.remaining([row], start), youtube.remaining([], start)-1)
+        self.assertIsNone(youtube.release([], before, scheduled=True))
+
+    def test_automated_days(self):
+        import random
+        rng = random.Random(42)
+        log, targets = [], set()
+        for i in range(60):
+            start = datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)+timedelta(days=i)
+            target = youtube.remaining(log, start)
+            targets.add(target)
+            for j in range(target):
+                now = start+timedelta(minutes=15+8*j)
+                t = youtube.release(log, now, rng, scheduled=True)
+                self.assertTrue(now+timedelta(minutes=30)<t<start+timedelta(days=1))
+                self.assertTrue(all(abs(t-youtube.public_time(r))>=timedelta(hours=1) for r in log))
+                log.append(dict(video=str(len(log)), public_at=t.isoformat(), visibility='public'))
+            self.assertIsNone(youtube.release(log, now, rng, scheduled=True))
+        self.assertEqual(targets,set(range(7,13)))
 
     def test_channel_shorts(self):
         api = MagicMock()

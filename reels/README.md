@@ -1,6 +1,6 @@
 # Daily chess reels
 
-Every day GitHub makes 5 to 10 new puzzle reels (1080 × 1920, about 42–50 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
+Every day GitHub targets 7 to 12 new puzzle reels (1080 × 1920, about 42–50 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
 
 The default `"edit": "predict"` introduces the game, shows the full position and presents three choices. The five-second timer runs from 10 to 15 seconds. Both alternatives play from the original position. The rotating piece leads into the answer on the music drop, then the continuation and a wide recap explain the idea.
 
@@ -22,10 +22,10 @@ From then on it runs by itself. Any other channel is refused.
 
 | Setting | Meaning |
 |---|---|
-| `per_day` | Reels a day: `[5, 10]` picks a random number between the two each day. 10 is the most |
+| `per_day` | Reels a day: `[7, 12]` picks a random number between the two each day. 12 is the most |
 | `minutes_apart` | The shortest time between two reels |
-| `visibility` | `public` (goes live at a peak time), `unlisted` or `private` |
-| `release_windows_utc` | When reels go public. Each one gets a random free minute, so times change every day. The default is 3 pm to 9 am in India, which covers the evenings in India, Europe and the US |
+| `visibility` | `public` (goes live at its scheduled time), `unlisted` or `private` |
+| `release_windows_utc` | The publishing day starts at 06:00 IST and ends just before the next 06:00 IST. Scheduled public times count toward that day, including releases queued earlier. Retries fill remaining slots only. |
 
 - **Make one now:** [Chess reel](https://github.com/bibek-cse/chessmate/actions/workflows/reels.yml) → Run workflow. The video is kept on the run's page for 30 days, for example for Instagram.
 - **Stop:** open the same page, then ⋯ → Disable workflow.
