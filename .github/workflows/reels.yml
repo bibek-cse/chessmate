@@ -64,7 +64,11 @@ jobs:
         run: mkdir -p out && python3 reels/youtube.py log > out/log.json && node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
       - name: Write the music
         if: steps.room.outputs.ok
-        run: python3 reels/score.py out/story.json out/music.wav
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.post }}" = public ]; then
+            test "$(jq -r .music reels/config.json)" != memory-reboot || test "$(jq -r .music out/story.json)" = memory-reboot || { echo "::error::Default music missing"; exit 1; }
+          fi
+          python3 reels/score.py out/story.json out/music.wav
       - name: Film the reel
         if: steps.room.outputs.ok
         run: node reels/render.mjs out/story.json out/reel.mp4 out/music.wav

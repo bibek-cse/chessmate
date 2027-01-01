@@ -1,18 +1,30 @@
 """Publish only public, processed, embeddable ChessMate AI reels."""
-import json
+import json, re
 from youtube import login, verify, load_log, read_branch, write_branch
 
 BRANCH = "public-shorts"
 
 def feed(api, log):
     verify(api)
-    channel = api.channels().list(part="id", mine=True).execute()["items"][0]["id"]
-    ids = list(dict.fromkeys(row["video"] for row in reversed(log)))[:100]
+    owner = api.channels().list(part="id,contentDetails", mine=True).execute()["items"][0]
+    channel = owner["id"]
+    uploads = owner["contentDetails"]["relatedPlaylists"]["uploads"]
+    recent = api.playlistItems().list(part="contentDetails", playlistId=uploads, maxResults=50).execute()
+    tracked = {row["video"] for row in log}
+    ids = list(dict.fromkeys([x["contentDetails"]["videoId"] for x in recent.get("items", [])]
+                            + [row["video"] for row in reversed(log)]))[:100]
     videos = []
     for i in range(0, len(ids), 50):
-        result = api.videos().list(part="snippet,status", id=",".join(ids[i:i+50])).execute()
+        result = api.videos().list(part="snippet,status,contentDetails", id=",".join(ids[i:i+50])).execute()
         for video in result.get("items", []):
             s, state = video["snippet"], video["status"]
+            # Include Shorts uploaded from the YouTube app as well as automated reels.
+            if video["id"] not in tracked:
+                duration = re.fullmatch(r"PT(?:(\d+)M)?(?:(\d+)S)?", video["contentDetails"]["duration"])
+                if not duration or not 0 < int(duration[1] or 0)*60 + int(duration[2] or 0) <= 180:
+                    continue
+                if not re.search(r"(?i)(?:^|\s)#shorts?\b", s["title"]+" "+s.get("description","")):
+                    continue
             if (s["channelId"] == channel and state["privacyStatus"] == "public"
                     and state.get("embeddable") and state.get("uploadStatus") == "processed"):
                 videos.append({"id":video["id"], "title":s["title"], "published":s["publishedAt"]})

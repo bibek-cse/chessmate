@@ -1,0 +1,23 @@
+name: Check today's ChessMate schedule
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-reel-once.yml']
+permissions: {actions: write, contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the daily run and queue one scheduled Short only if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          path="repos/$GITHUB_REPOSITORY/actions/workflows/reels.yml"
+          gh api "$path" --jq '.state'
+          today=$(date -u +%F)
+          active=$(gh api "$path/runs?per_page=30" --jq "[.workflow_runs[] | select((.status != \"completed\") or ((.created_at | startswith(\"$today\")) and .conclusion == \"success\" and .event == \"schedule\"))] | length")
+          echo "Pending or successful daily runs: $active"
+          if [ "$active" = 0 ]; then
+            gh api -X POST "$path/dispatches" -f ref=main -f 'inputs[post]=public'
+          fi
