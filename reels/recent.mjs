@@ -2,7 +2,7 @@
 import { Chess } from '../js/chess.js';
 import { createHash } from 'node:crypto';
 
-async function get(path) {
+export async function get(path) {
   const res = await fetch('https://lichess.org/api/broadcast/'+path, {
     headers:{'User-Agent':'ChessMateAI/1.0 (https://github.com/bibek-cse/chessmate)'},
     signal:AbortSignal.timeout(12000)
@@ -18,7 +18,7 @@ async function get(path) {
 }
 
 const names={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
-const valid = s => typeof s==='string' && /^[\p{L}\p{M}\d .,()'’&:/–-]{2,85}$/u.test(s);
+export const valid = s => typeof s==='string' && /^[\p{L}\p{M}\d .,()'’&:/–-]{2,85}$/u.test(s);
 export function position(pgn, tour, url, used, today=Date.now()) {
   const c=new Chess();
   c.loadPgn(pgn);

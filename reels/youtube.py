@@ -97,7 +97,8 @@ def batch(log, now=None):
     """One serial queue so both formats share the same upload log and cooldown."""
     now = now or datetime.now(timezone.utc)
     shorts, lessons = (remaining(log, now, k) for k in ("short", "lesson"))
-    jobs = [f"short-{i+1}" for i in range(shorts)]
+    share = CFG.get("story_share", 0)                      # the rest stay puzzles, so the channel keeps some variety
+    jobs = [f"{'story' if int((i+1)*share+.5) > int(i*share+.5) else 'short'}-{i+1}" for i in range(shorts)]
     for i in reversed(range(lessons)):
         jobs.insert(i*shorts//lessons, f"lesson-{i+1}")
     return jobs
@@ -314,7 +315,7 @@ def upload(story_file, video, visibility=""):
     if story.get("kind") == "lesson":
         thumbnail(api, vid, Path(video).with_suffix(".jpg"))
     if all(x["id"] != story["id"] for x in log):
-        log.append({"kind": story.get("kind","short"), "topic": story.get("topic"), "id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
+        log.append({"kind": story.get("kind","short"), "edit": story.get("edit"), "topic": story.get("topic"), "id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
         save_log(log, "Reel " + story["id"])
     url = "https://youtube.com/watch?v=" if story.get("kind") == "lesson" else "https://youtube.com/shorts/"
     done = url + vid + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")

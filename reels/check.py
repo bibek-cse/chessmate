@@ -14,6 +14,7 @@ log = subprocess.run(["ffmpeg", "-hide_banner", "-i", video, "-vf", f"scale=270:
 if "black_start" in log: bad.append("black picture")
 if story.get("kind")=="lesson":
     if len(story.get("events", []))<20 or not 120 < want < 420: bad.append("missing lesson")
+if story.get("edit")=="story" and len(story.get("forward", []))<5: bad.append("missing story")
 if "freeze_start" in log: bad.append("frozen picture")
 loud = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1]) if a else -99
 if not -19 < loud < -9: bad.append(f"loudness {loud}")
