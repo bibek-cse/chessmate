@@ -66,6 +66,17 @@ def count(rnd=random):
     return max(1, min(10, rnd.randint(a, b)))
 
 
+def remaining(log, now=None):
+    """Use one daily target across delayed cron runs and their retries."""
+    now = now or datetime.now(timezone.utc)
+    day = now.astimezone(timezone.utc).date()
+    target = count(random.Random(HANDLE + day.isoformat()))
+    done = {row["video"] for row in log
+            if row.get("visibility") == "public" and row.get("made")
+            and datetime.fromisoformat(row["made"]).astimezone(timezone.utc).date() == day}
+    return max(0, target - len(done))
+
+
 # ---------- sign-in ----------
 def box(secret):
     from cryptography.fernet import Fernet
@@ -254,6 +265,11 @@ if __name__ == "__main__":
         brand()
     elif cmd == "ready":
         sys.exit(0 if HANDLE.startswith("@") and os.environ.get("YT_CLIENT_SECRET", "").strip() and read_branch(LOGIN, FILE) else 1)
+    elif cmd == "remaining":
+        raw = read_branch(LOG, "log.json")
+        if not raw:
+            stop("Upload history unavailable. Refusing to schedule a duplicate batch.")
+        print(json.dumps(list(range(1, remaining(json.loads(raw)) + 1))))
     elif cmd == "count":
         print(json.dumps(list(range(1, count() + 1))))
     elif cmd == "room":

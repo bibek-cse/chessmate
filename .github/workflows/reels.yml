@@ -2,7 +2,8 @@ name: Chess reel
 # Every day, 5 to 10 times: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
-  schedule: [{cron: "17 4 * * *"}]
+  # Recheck the same daily target at 09:47, 13:47 and 17:47 IST.
+  schedule: [{cron: "17 4,8,12 * * *"}]
   workflow_dispatch:
     inputs:
       post:
@@ -30,7 +31,7 @@ jobs:
         env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", EVENT: "${{ github.event_name }}"}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then echo 'runs=[1]' >> "$GITHUB_OUTPUT"
-          elif python3 reels/youtube.py ready; then echo "runs=$(python3 reels/youtube.py count)" >> "$GITHUB_OUTPUT"
+          elif python3 reels/youtube.py ready; then runs=$(python3 reels/youtube.py remaining); echo "runs=$runs" >> "$GITHUB_OUTPUT"
           else echo "::notice::YouTube is not connected yet, so there is no daily reel. See reels/README.md."; echo 'runs=[]' >> "$GITHUB_OUTPUT"; fi
   reel:
     needs: plan
