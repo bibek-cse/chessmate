@@ -15,6 +15,7 @@ CFG = json.loads((HERE / "config.json").read_text())
 HANDLE, CLIENT = CFG["channel"].strip(), CFG["google_client_id"]
 SCOPE = "https://www.googleapis.com/auth/youtube"          # what Google's device sign-in allows; it covers uploads
 LOGIN, FILE, LOG = "yt-login", "youtube-login.enc", "reels-log"
+DAILY = os.environ.get("DAILY") == "true" or os.environ.get("GITHUB_EVENT_NAME") == "schedule"   # the automatic batch, not a single video by hand
 REF = "Puzzle reference: "                                 # finds a reel on the channel again
 
 
@@ -268,6 +269,18 @@ def on_channel(api, pid):
     return next((i["snippet"]["resourceId"]["videoId"] for i in items if (REF + pid) in i["snippet"]["description"].splitlines()), None)
 
 
+def thumbnail(api, vid, picture):
+    """Lessons come with their own picture. YouTube only accepts it on channels with a verified phone number, so a refusal never stops the video."""
+    from googleapiclient.http import MediaFileUpload
+    if not picture.exists():
+        return
+    try:
+        api.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(picture), mimetype="image/jpeg")).execute(num_retries=3)
+        print("Thumbnail set.")
+    except Exception as e:
+        print(f"::warning::YouTube did not take the thumbnail ({getattr(getattr(e, 'resp', None), 'status', type(e).__name__)}). Verify the channel's phone number at youtube.com/verify to allow custom thumbnails.")
+
+
 def upload(story_file, video, visibility=""):
     from googleapiclient.http import MediaFileUpload
     story, visibility = json.loads(Path(story_file).read_text()), visibility or CFG["visibility"]
@@ -275,7 +288,7 @@ def upload(story_file, video, visibility=""):
         stop("Effects-only export: choose Add sound in the YouTube Shorts app before posting.")
     if visibility not in ("private", "unlisted", "public"):
         stop("Visibility must be private, unlisted or public")
-    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    scheduled = DAILY
     raw = read_branch(LOG, "log.json")
     if scheduled and not raw:
         stop("Upload history unavailable. Refusing a duplicate upload.")
@@ -298,6 +311,8 @@ def upload(story_file, video, visibility=""):
                 print("::warning::YouTube's daily upload limit for the channel is reached. The remaining reels of today are skipped and tomorrow's run goes on as usual.")
                 return
             raise
+    if story.get("kind") == "lesson":
+        thumbnail(api, vid, Path(video).with_suffix(".jpg"))
     if all(x["id"] != story["id"] for x in log):
         log.append({"kind": story.get("kind","short"), "topic": story.get("topic"), "id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
         save_log(log, "Reel " + story["id"])
@@ -327,7 +342,7 @@ if __name__ == "__main__":
         sys.exit(0 if room() else 1)
     elif cmd == "log":
         raw = read_branch(LOG, "log.json")
-        if not raw and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        if not raw and DAILY:
             stop("Upload history unavailable")
         rows = json.loads(raw or b"[]")
         print(json.dumps(rows if "all" in sys.argv[2:] else [r for r in rows if r.get("kind") != "lesson"]))

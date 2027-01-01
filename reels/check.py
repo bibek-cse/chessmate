@@ -7,12 +7,13 @@ want = story["t"]["total"] / story.get("fps",30); bad = []
 if (v["width"], v["height"]) != ((1920,1080) if story.get("kind")=="lesson" else (1080,1920)): bad.append("size")
 if abs(float(info["format"]["duration"]) - want) > .3 or int(v["nb_frames"]) != story["t"]["total"]: bad.append("length")
 if not a: bad.append("no sound")
-freeze_limit = max(m["seconds"] for m in story["slides"])+1 if story.get("kind")=="lesson" else 4
+# Shorts over a minute are blocked by YouTube when the music is claimed, so a reel must stay below that.
+if story.get("kind")!="lesson" and want >= 59: bad.append("longer than a minute")
+freeze_limit = 9 if story.get("kind")=="lesson" else 4
 log = subprocess.run(["ffmpeg", "-hide_banner", "-i", video, "-vf", f"scale=270:-2,blackdetect=d=0.3:pix_th=0.05,freezedetect=n=0.0003:d={freeze_limit}", "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
 if "black_start" in log: bad.append("black picture")
 if story.get("kind")=="lesson":
-    # Reading sections are intentionally still except for their progress bars.
-    if not story["slides"] or len(story["slides"])<10: bad.append("missing lesson")
+    if len(story.get("events", []))<20 or not 120 < want < 420: bad.append("missing lesson")
 if "freeze_start" in log: bad.append("frozen picture")
 loud = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1]) if a else -99
 if not -19 < loud < -9: bad.append(f"loudness {loud}")
