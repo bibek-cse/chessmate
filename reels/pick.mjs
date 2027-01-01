@@ -236,12 +236,14 @@ export async function choose(used, wanted = '') {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [, , OUT = 'out/story.json', LOG = '', ID = ''] = process.argv, log = LOG && existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : [];
+  const [, , OUT = 'out/story.json', LOG = '', ID = ''] = process.argv, all = LOG && existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : [], log = all.filter(r => r.kind !== 'lesson');
   const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title));
   if(edit==='predict') predictionEdit(s);
   else if(edit==='quick' && ((preferredMusic==='memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) || process.env.SHORTS_APP==='true')) quickEdit(s);
   dress(s, log, process.env.SHORTS_APP === 'true' ? 'shorts-app' : preferredMusic);
   s.yt.title = [...s.yt.titles.slice(s.yt.start), ...s.yt.titles.slice(0, s.yt.start)].find(t => !last.has(t)) || s.yt.titles[s.yt.start];
+  // Every Short names a longer video at the end, when there is one.
+  if (s.edit === 'predict') { const { parents, card, link } = await import('./next.mjs'), r = parents(all)[0]; if (r) { s.next = { ...card(r), label: 'WATCH NEXT' }; s.t.more = s.t.end + 8; s.yt.description = s.yt.description.replace('\n\n#chess', () => '\n\n' + link(s.next) + '\n\n#chess'); } }
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(s, null, 1));
   if (s.replay) console.log(s.id, s.yt.title, s.solution); else console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + (o.eval == null ? '' : '  (' + o.eval + ')')}`)); console.log(` ${s.yt.title}\n music: ${s.music}, board: ${s.look}`);
 }

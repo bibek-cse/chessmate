@@ -9,6 +9,7 @@ if abs(float(info["format"]["duration"]) - want) > .3 or int(v["nb_frames"]) != 
 if not a: bad.append("no sound")
 # Shorts over a minute are blocked by YouTube when the music is claimed, so a reel must stay below that.
 if story.get("kind")!="lesson" and want >= 59: bad.append("longer than a minute")
+if story.get("kind")!="lesson" and not story.get("replay") and story.get("edit") in ("story","predict") and not story.get("next"): print("::warning::This Short does not point to a longer video")
 freeze_limit = 9 if story.get("kind")=="lesson" else 4
 log = subprocess.run(["ffmpeg", "-hide_banner", "-i", video, "-vf", f"scale=270:-2,blackdetect=d=0.3:pix_th=0.05,freezedetect=n=0.0003:d={freeze_limit}", "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
 if "black_start" in log: bad.append("black picture")

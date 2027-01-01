@@ -4,9 +4,10 @@
   "edit": "predict",
   "music": "memory-reboot",
   "visibility": "public",
-  "lessons_per_day": [2, 3],
+  "lessons_per_day": [3, 4],
   "per_day": [7, 12],
-  "story_share": 0.75,
+  "analysis_share": 0.5,
+  "shorts_per_video": 3,
   "google_client_id": "606702158512-mocj9es3er44cj5s2d661v5erduei0hs.apps.googleusercontent.com",
   "release_windows_utc": [["00:30", "24:29"]],
   "minutes_apart": 60

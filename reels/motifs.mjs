@@ -92,4 +92,5 @@ export const CHAPTERS = [
   ['mates', ['backRankMate', 'doubleCheck', 'discoveredCheck', 'smotheredMate', 'epauletteMate', 'hookMate', 'anastasiaMate', 'arabianMate', 'operaMate', 'swallowstailMate', 'dovetailMate']],
   ['strategy', ['quietMove', 'clearance', 'interference', 'intermezzo']],
   ['endgame', ['advancedPawn', 'pawnEndgame', 'rookEndgame']],
+  ['opening', ['italian', 'ruyLopez', 'petrov', 'kingsPawn', 'sicilian', 'solidDefences', 'queensGambit', 'counterGambits']],
 ];

@@ -51,15 +51,18 @@ class ScheduleTest(unittest.TestCase):
         for i in range(30):
             start = datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)+timedelta(days=i)
             jobs = youtube.batch(log, start)
-            self.assertIn(sum(j.startswith('lesson-') for j in jobs), (2,3))
-            shorts=[j for j in jobs if not j.startswith('lesson-')]
-            self.assertIn(len(shorts), range(7,13))
-            self.assertGreaterEqual(sum(j.startswith('story-') for j in shorts), .6*len(shorts))
+            self.assertIn(sum(j.startswith('lesson-') for j in jobs), (3,4))
+            self.assertIn(sum(j.startswith('short-') for j in jobs), range(7,13))
+            self.assertEqual(jobs[0], 'lesson-1')
+            parent=None
             for j,job in enumerate(jobs):
                 kind='lesson' if job.startswith('lesson-') else 'short'
                 now=start+timedelta(minutes=20+10*j)
-                t=youtube.release(log, now, rng, scheduled=True, kind=kind)
+                t=youtube.release(log, now, rng, scheduled=True, kind=kind, after=parent if kind=='short' else None)
+                self.assertIsNotNone(t, (i,j,jobs))
                 self.assertTrue(now<t<start+timedelta(days=1))
+                if kind=='lesson': parent=t
+                else: self.assertGreaterEqual(t, parent+timedelta(hours=1))      # a Short never points to a video that is not public yet
                 self.assertTrue(all(abs(t-youtube.public_time(r))>=timedelta(hours=1) for r in log))
                 log.append(dict(video=str(len(log)),kind=kind,public_at=t.isoformat(),visibility='public'))
             self.assertEqual(youtube.batch(log, now), [])

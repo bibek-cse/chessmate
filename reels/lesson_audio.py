@@ -47,6 +47,8 @@ def timing(story, say):
         e["t"] = round(t, 3)
         if "count" in e:
             t += e["count"] + .3
+        elif "wait" in e:                                  # a quick move without words
+            t += e["wait"]
         else:
             a, wait = say(e["say"]), .25 if "mv" in e else .05
             voices.append((t+wait, a))
@@ -143,6 +145,7 @@ def main(plan, out):
     mix = music*.85*f[:, None]+effects(ev, n)*.55+voice[:, None]
     wavfile.write(out, SR, (np.tanh(mix*.6)*31000).astype(np.int16))
     marks = [(0 if i == 0 else int(e["t"]), e["ch"]) for i, e in enumerate(e for e in ev if "ch" in e)]
+    marks = [m for i, m in enumerate(marks) if i == 0 or m[0]-marks[i-1][0] >= 10]      # YouTube ignores chapters under ten seconds
     story["yt"]["description"] = story["yt"]["description"].replace("{chapters}", "\n".join(f"{t//60}:{t%60:02d} {c}" for t, c in marks)).replace("{music}", credit)
     Path(plan).write_text(json.dumps(story, ensure_ascii=False, indent=1))
     print(f"{n/SR:.0f} s, {len(voices)} lines, music: {story['music']}")

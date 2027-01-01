@@ -8,26 +8,26 @@ With `"edit": "quick"`, the first two moves lead into a freeze-frame question an
 
 Set `"edit": "quiz"` for the original 3D quiz renderer.
 
-## Story Shorts
+## Videos and their Shorts
 
-About three in four daily Shorts tell a real game (`story_share` in `config.json`, 0 turns them off). Somebody gives a piece away and still wins. The order is always the same.
+Every day the job makes 3–4 longer 16:9 videos (`lessons_per_day`) and 7–12 Shorts (`per_day`). **Every Short belongs to one of the videos.** It ends with a card that names the video, and its description links it. A Short is never released before its video is public.
 
-1. Hook: what was given away, and that it still won.
-2. Who played, where and when.
-3. The key moments of the game, with the points lost so far.
-4. Five seconds to choose A, B or C.
-5. The answer and why it works.
-6. Which video to watch next: a published lesson on the same tactic if there is one, then a story on it, then the entry in `watch.json`.
+| Longer video | Its Shorts |
+|---|---|
+| **Game analysis** (`analysis.mjs`): a whole real game with the opening, the mistakes, an evaluation bar, the sacrifice, a 10-second question and what to learn | First the story of the sacrifice (`story.mjs`), then other key moments of the same game |
+| **Lesson** (`lesson.mjs`): a tactic, mating pattern, quiet idea, endgame or opening | New positions on the same tactic, or traps from the same opening |
 
-`story.mjs` plans the video, `story.js` draws it and `music/story.m4a` is the soundtrack. The picture follows the beats in `BEAT`, so a new soundtrack needs new numbers there. Games come from `stories.json` (collected from the public databases at [rozim/ChessData](https://github.com/rozim/ChessData)) and every third story looks for a newly played game on Lichess. Each game is used once. When none is left, the job makes a puzzle Short instead, so add games before then.
-
-- **Make one now:** Actions → Chess reel → Run workflow, and type `any` under *story*.
-- **The soundtrack** is taken from an earlier Short on this channel. YouTube may recognise it, so look at the Restrictions column in YouTube Studio now and then.
-- **The next video:** links in a Shorts description cannot be tapped. For a tappable link, open the Short in YouTube Studio and set *Related video*.
+- `long.mjs` picks the next video. Analyses and lessons take turns (`analysis_share`).
+- `child.mjs` picks the next Short. The newest video gets its Shorts first (`shorts_per_video`), then whichever video has the fewest, so old videos keep getting new Shorts.
+- Games come from `stories.json` (collected from the public databases at [rozim/ChessData](https://github.com/rozim/ChessData)), and every third analysis looks for a newly played game on Lichess. Each game is analysed once.
+- Openings and traps are in `openings.mjs`. Stockfish checks every position again before it is used.
+- **Make one now:** Actions → Chess reel → Run workflow. Type `analysis`, `fresh`, `opening`, `italian`, `fork` or `any` under *lesson*, or `any` or a YouTube video id under *short_for*.
+- **Sound of story Shorts:** `music/story.m4a` comes from an earlier Short on this channel. The picture follows its beats (`BEAT` in `story.mjs`). YouTube may recognise the music, so look at the Restrictions column in YouTube Studio now and then.
+- **A link that can be tapped:** links in a Shorts description cannot. Open the Short in YouTube Studio and set *Related video*.
 
 ## 16:9 lessons
 
-The same daily job also makes 2–3 landscape lessons of about 3 to 4 minutes (`lessons_per_day`). They use the look of the predict Shorts: the app's blue board and pieces, a moving camera, glowing squares and A/B/C cards.
+About half of the longer videos are lessons of about 3 to 4 minutes. They use the look of the predict Shorts: the app's blue board and pieces, a moving camera, glowing squares and A/B/C cards.
 
 Each lesson teaches one tactic from `motifs.mjs` and follows the same steps.
 
@@ -36,7 +36,7 @@ Each lesson teaches one tactic from `motifs.mjs` and follows the same steps.
 3. The idea behind the tactic, three signs to spot it and one tip.
 4. A second position with the same tactic as a test, with another 10-second timer.
 
-Lessons rotate through tactics, mating patterns, hidden moves and endgames, and never repeat a position. Stockfish checks that the answer wins and that the two other moves do not. Narration: Kokoro, voice Emma. Every lesson gets its own title, chapters, tags and thumbnail. YouTube only accepts custom thumbnails after you verify a phone number at [youtube.com/verify](https://www.youtube.com/verify).
+Lessons rotate through tactics, mating patterns, hidden moves, endgames and openings, and never repeat a position. Stockfish checks that the answer wins and that the two other moves do not. Narration: Kokoro, voice Emma. Every lesson gets its own title, chapters, tags and thumbnail. YouTube only accepts custom thumbnails after you verify a phone number at [youtube.com/verify](https://www.youtube.com/verify).
 
 - **Make one now:** [Chess reel](https://github.com/bibek-cse/chessmate/actions/workflows/reels.yml) → Run workflow, and type `any` or a tactic such as `fork` under *lesson*.
 - **On a computer:** `mkdir -p out && echo '[]' > out/log.json`, then `node reels/lesson.mjs out/story.json out/log.json fork`, `python3 reels/lesson_audio.py out/story.json out/music.wav`, `node reels/render.mjs out/story.json out/lesson.mp4 out/music.wav` and `python3 reels/check.py out/story.json out/lesson.mp4` (needs `pip install kokoro-onnx numpy scipy`).
