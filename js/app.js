@@ -814,7 +814,7 @@ $('#gear').innerHTML = I('gear'); $('#gear').onclick = openSheet;
 $('#tabs a[href="#puzzles"]').insertAdjacentHTML('afterbegin', I('puzzle')); $('#tabs a[href="#play"]').insertAdjacentHTML('afterbegin', I('play'));
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; let told = false;
-  navigator.serviceWorker.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); }); }).catch(() => { });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); }); }).catch(() => { });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || told) return; told = true; toast('A new version is ready. <button id="upd">Reload</button>', 15000); $('#upd').onclick = () => location.reload(); });
 }
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const m = $('#more'); if (!$('#sheet').hidden) openSheet.close(); else if (m) m.hidden = true; });
