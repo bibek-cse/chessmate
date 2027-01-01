@@ -136,7 +136,7 @@ export async function plan(fish, g, log = []) {
 export function gift(pgn, tour) {
   tour = tour.replace(/\s*[|•].*$/, '').trim(); const c = new Chess(); c.loadPgn(pgn); const h = c.getHeaders(), side = { '1-0': 'w', '0-1': 'b' }[h.Result];
   if (!side || h.FEN || (h.Variant && h.Variant !== 'Standard') || ![h.White, h.Black, tour].every(valid) || !/^\d{4}\.\d\d\.\d\d$/.test(h.Date || '')) return null;
-  const m = c.history().join(' '), { list, points } = replay(m, side), name = s => { const [a, b = ''] = s.split(',').map(x => x.trim()); return b ? [b.split(' ')[0], a] : [a.split(' ').slice(0, -1).join(' '), a.split(' ').at(-1)]; };
+  const m = c.history().join(' '), { list, points } = replay(m, side), name = s => { const [a, b = ''] = s.replace(/\s*\([^)]*\)/g, '').split(',').map(x => x.trim()); return b ? [b.split(' ')[0], a] : [a.split(' ').slice(0, -1).join(' '), a.split(' ').at(-1)]; };
   const w = name(h.White), b = name(h.Black); if ([w, b].some(x => !x[0] || !x[1] || x.join(' ').length > 22)) return null;
   let best = null;
   for (let P = side === 'w' ? 14 : 15; P < list.length; P += 2) {
