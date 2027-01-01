@@ -38,7 +38,7 @@ const overlap = (a, b) => a.from === b.from && dir(a) === dir(b) || a.to === b.t
 const score = r => r.mate != null ? (r.mate > 0 ? 1e4 - r.mate : -1e4 - r.mate) : r.cp;
 
 // Two tempting moves that do not win, each with the reply that shows why.
-async function wrongs(fish, fen, answer, best) {
+export async function wrongs(fish, fen, answer, best) {
   const c = new Chess(fen), me = c.turn(), limit = Math.min(150, score(best) - 250), out = [];
   const tempt = m => (/\+/.test(m.san) ? 3 : 0) + (m.captured ? 1 + VAL[m.captured] / 3 : 0) + (m.piece === answer.piece ? .5 : 0) + (m.piece === 'q' ? .5 : 0) - (m.piece === 'k' ? 3 : 0) - (m.piece === 'p' ? 1 : 0);
   const moves = c.moves({ verbose: true }).filter(m => plain(m) && !m.promotion && m.san !== answer.san && !overlap(m, answer)).sort((a, b) => tempt(b) - tempt(a)).slice(0, 14);

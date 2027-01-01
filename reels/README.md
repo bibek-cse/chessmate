@@ -8,6 +8,23 @@ With `"edit": "quick"`, the first two moves lead into a freeze-frame question an
 
 Set `"edit": "quiz"` for the original 3D quiz renderer.
 
+## Story Shorts
+
+About three in four daily Shorts tell a real game (`story_share` in `config.json`, 0 turns them off). Somebody gives a piece away and still wins. The order is always the same.
+
+1. Hook: what was given away, and that it still won.
+2. Who played, where and when.
+3. The key moments of the game, with the points lost so far.
+4. Five seconds to choose A, B or C.
+5. The answer and why it works.
+6. Which video to watch next: a published lesson on the same tactic if there is one, then a story on it, then the entry in `watch.json`.
+
+`story.mjs` plans the video, `story.js` draws it and `music/story.m4a` is the soundtrack. The picture follows the beats in `BEAT`, so a new soundtrack needs new numbers there. Games come from `stories.json` (collected from the public databases at [rozim/ChessData](https://github.com/rozim/ChessData)) and every third story looks for a newly played game on Lichess. Each game is used once. When none is left, the job makes a puzzle Short instead, so add games before then.
+
+- **Make one now:** Actions → Chess reel → Run workflow, and type `any` under *story*.
+- **The soundtrack** is taken from an earlier Short on this channel. YouTube may recognise it, so look at the Restrictions column in YouTube Studio now and then.
+- **The next video:** links in a Shorts description cannot be tapped. For a tappable link, open the Short in YouTube Studio and set *Related video*.
+
 ## 16:9 lessons
 
 The same daily job also makes 2–3 landscape lessons of about 3 to 4 minutes (`lessons_per_day`). They use the look of the predict Shorts: the app's blue board and pieces, a moving camera, glowing squares and A/B/C cards.
