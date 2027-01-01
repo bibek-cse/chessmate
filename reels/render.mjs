@@ -34,8 +34,8 @@ else {
   web.close(); writeFileSync(join(dir, 'list.txt'), parts.map((_, i) => `file part${i}.mp4`).join('\n') + '\n');
   // A video that loops gets one fixed volume. A volume that adapts along the way would jump where the end meets the beginning.
   let level = 'loudnorm=I=-14:TP=-1.5:LRA=11';
-  if (A3 && (plan.t.loop || plan.beat?.loop || plan.loops)) { const e = spawnSync('ffmpeg', ['-hide_banner', '-i', A3, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr, I = +[...e.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1)[1]; level = `volume=${(-14 - I).toFixed(2)}dB,alimiter=limit=0.84:attack=2:release=60:level=false`; }
-  // The sound repeats past the end before it is cut, so the last few milliseconds are music and not encoder silence.
+  if (A3 && (plan.t.loop || plan.beat?.loop || plan.loops)) { const e = spawnSync('ffmpeg', ['-hide_banner', '-i', A3, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr, I = +[...e.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1)[1]; level = `volume=${(-14 - I).toFixed(2)}dB,alimiter=limit=0.84:attack=2:release=60:level=false,aresample=48000,atrim=end_sample=${Math.ceil(N / fps * 48000 / 1024) * 1024}`; }
+  // The sound repeats past the end before it is cut, and the cut falls on a whole AAC frame, so the last few milliseconds are music and not encoder silence.
   const sound = A3 ? [...(level.startsWith('volume') ? ['-stream_loop', '-1'] : []), '-i', A3, '-map', '0:v', '-map', '1:a', '-af', level, '-ar', '48000', '-c:a', 'aac', '-b:a', '224k'] : [], tmp = OUT.replace(/\.mp4$/, '.tmp.mp4');
-  await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', join(dir, 'list.txt'), ...sound, '-c:v', 'copy', '-movflags', '+faststart', '-t', String(N / fps), tmp]); renameSync(tmp, OUT); rmSync(dir, { recursive: true, force: true }); console.log(OUT);
+  await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', join(dir, 'list.txt'), ...sound, '-c:v', 'copy', '-movflags', '+faststart', ...(level.startsWith('volume') ? [] : ['-t', String(N / fps)]), tmp]); renameSync(tmp, OUT); rmSync(dir, { recursive: true, force: true }); console.log(OUT);
 }
