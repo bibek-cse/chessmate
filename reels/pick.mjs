@@ -134,11 +134,11 @@ export function words(s, rnd = seeded(s.id)) {
 }
 
 // Keep the board rotation independent of the channel's preferred soundtrack.
-const {music:preferredMusic, edit} = JSON.parse(readFileSync(at('reels/config.json'), 'utf8'));
+const {music:preferredMusic, board:preferredBoard, edit} = JSON.parse(readFileSync(at('reels/config.json'), 'utf8'));
 export const LIB = JSON.parse(readFileSync(at('reels/music/tracks.json'), 'utf8'));
 const STYLES = [['slowed', 5], ['phonk', 2.5], ['epic', 1.5], ['piano', 1.5]];
 const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); return list.find(b => (x -= b[1]) <= 0)[0]; };
-export function dress(s, log = [], preference = preferredMusic) {
+export function dress(s, log = [], preference = preferredMusic, board = preferredBoard) {
   const r = seeded(s.id + log.length), last = k => log.slice(-k).map(x => x.music), tracks = LIB.tracks.filter(t => !last(LIB.tracks.length - 4).includes(t.title));
   const styles = STYLES.filter(([k]) => k === 'slowed' ? last(1)[0] !== k : !last(3).includes(k));
   if (preference === 'shorts-app') {
@@ -147,7 +147,11 @@ export function dress(s, log = [], preference = preferredMusic) {
     s.music = preference;
     s.yt.description = s.yt.description.replace('\n\n#chess', '\n\nMusic: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz.\n\n#chess');
   } else s.music = r() < .55 ? weighted(styles, r()) : tracks[Math.floor(r() * tracks.length)].title;
-  Object.assign(s, chooseDesign(log, r));
+  if (board === 'app' && ['predict','quick'].includes(s.edit)) {
+    s.look = 'app';
+    s.pieceSet = 'cburnett';
+    s.yt.description = s.yt.description.replace('\n\n#chess', '\n\nChess pieces by Colin M.L. Burnett (cburnett), CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/\n\n#chess');
+  } else Object.assign(s, chooseDesign(log, r));
   if (LIB.tracks.some(t => t.title === s.music)) s.yt.description = s.yt.description.replace('\n\n#chess', `\n\nMusic: "${s.music}" by ${LIB.artist}, slowed and edited. ${LIB.licence} ${LIB.link}\n\n#chess`);
   return s;
 }

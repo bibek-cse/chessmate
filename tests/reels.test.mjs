@@ -156,3 +156,15 @@ test('prediction keeps all options visible for five seconds before explaining ea
     assert.ok(prev<s.t.slam && s.t.slam===830 && s.t.recap>s.t.mate);
   }
 });
+
+test('prediction Shorts keep the app board across uploads unless rotation is requested', () => {
+  const log=[];
+  for(const game of featured){
+    const s=dress(predictionEdit(replay(game)),log);
+    assert.equal(s.look,'app');
+    assert.equal(s.pieceSet,'cburnett');
+    assert.match(s.yt.description,/Colin M.L. Burnett/);
+    log.push(s);
+  }
+  assert.notEqual(dress(predictionEdit(replay(featured[0])),log,undefined,'rotate').look,'app');
+});

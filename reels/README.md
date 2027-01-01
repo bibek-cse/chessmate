@@ -38,7 +38,7 @@ Once the features have run, every third slot checks the public Lichess broadcast
 
 ## Visual rotation
 
-Each new puzzle pairs one of ten boards with a classic, faceted prism, gold-trimmed regency or compact studio set. The picker skips the six most recent board palettes and the two most recent piece sets, then favors combinations absent from the last 20 uploads. The upload log saves `look` and `pieceSet`. Older stories without a piece set use classic pieces. Both camera views share the same colors.
+The default `"board": "app"` uses the ChessMate AI blue squares, in-board coordinates and cburnett pieces for prediction and quick edits. Set `"board": "rotate"` to cycle through ten palettes and four piece sets. The legacy 3D quiz uses the rotating designs.
 
 ## Music
 

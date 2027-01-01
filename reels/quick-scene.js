@@ -4,7 +4,8 @@ import {SVGLoader} from 'three/addons/loaders/SVGLoader.js';
 
 const s=await (await fetch('/story.json')).json(), canvas=document.querySelector('#o'), x=canvas.getContext('2d');
 const W=1080,H=1920,mid=965,SL=s.t.slam,END=s.t.mate;
-const board=boards[s.look]||boards.slate, finish=sets[s.pieceSet]||sets.classic;
+const appBoard=s.look==='app';
+const board=appBoard?[0xdce3ee,0x7088ab,'#566C8E',0x171e2b]:boards[s.look]||boards.slate, finish=sets[s.pieceSet]||sets.classic;
 const cyan='#56ffea',gold='#ffd461',ivory='#fffaf0',ink='#101419',red='#ff695a';
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 const mix=(a,b,t)=>a+(b-a)*t,cl=(v,l=0,h=1)=>Math.min(h,Math.max(l,v));
@@ -25,7 +26,20 @@ const paths={
 };
 const detail={p:'M33 73 H67',n:'M39 32 L45 31 M27 76 H80 M61 23 Q77 41 71 62',b:'M35 60 H65 M31 72 H69 M62 28 L48 45',r:'M28 42 H72 M26 70 H74',q:'M24 61 Q50 53 76 61 M25 71 Q50 64 75 71',k:'M24 60 Q50 51 76 60 M26 72 Q50 65 74 72 M50 45 V55'};
 const sprites={};
-for(const c of 'wb')for(const t in paths){
+if(s.pieceSet==='cburnett'){
+ // Use the exact SVGs already bundled in the app's pieces.css.
+ await Promise.all([...'wb'].flatMap(c=>Object.keys(paths).map(async t=>{
+   const probe=document.createElement('span');
+   probe.className='pc '+c+t;
+   document.body.append(probe);
+   const url=getComputedStyle(probe).backgroundImage;
+   probe.remove();
+   const img=new Image();
+   img.src=url.slice(5,-2);
+   await img.decode();
+   sprites[c+t]=img;
+ })));
+}else for(const c of 'wb')for(const t in paths){
  const v=document.createElement('canvas');v.width=v.height=320;
  const g=v.getContext('2d');g.scale(3.2,3.2);g.lineJoin=g.lineCap=s.pieceSet==='prism'?'butt':'round';
  const shape=new Path2D(paths[t]),light=c==='w';
@@ -60,7 +74,15 @@ const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0c1017');bg.addColo
 const boardArt=document.createElement('canvas');boardArt.width=boardArt.height=1600;
 const ctx=boardArt.getContext('2d');
 for(let i=0;i<8;i++)for(let j=0;j<8;j++){
- const d=(i+j)%2;ctx.fillStyle=d?'#82868c':'#ebece9';ctx.fillRect(i*200,j*200,200,200);
+ const d=(i+j)%2;
+ if(appBoard){
+   ctx.fillStyle=hex(board[d]);ctx.fillRect(i*200,j*200,200,200);
+   ctx.fillStyle=d?'#EDF1F8':board[2];ctx.font='700 39px Inter';
+   if(!i)ctx.fillText(String(s.side==='w'?8-j:j+1),9,j*200+48);
+   if(j===7)ctx.fillText('abcdefgh'[s.side==='w'?i:7-i],i*200+162,1580);
+   continue;
+ }
+ ctx.fillStyle=d?'#82868c':'#ebece9';ctx.fillRect(i*200,j*200,200,200);
  ctx.globalAlpha=d?.43:.18;ctx.fillStyle=hex(board[d]);ctx.fillRect(i*200,j*200,200,200);ctx.globalAlpha=1;
 }
 function positions(fen,line){
@@ -92,10 +114,11 @@ function study(f){
  x.save();x.translate(540,center);
  const angle=recap?0:.08*(1-ease(85,146,f));
  x.rotate(angle);x.scale(1+angle,1+angle);
+ if(appBoard){x.beginPath();x.roundRect(-480,-480,960,960,13);x.clip()}
  x.drawImage(boardArt,-480,-480,960,960);
  if(recap)for(const square of [finalMove.from,finalMove.to]){
    const [a,b]=xy(square);
-   x.fillStyle='#33ffe690';x.fillRect((a-.5)*size,(b-.5)*size,size,size);
+   x.fillStyle=appBoard?'rgba(240,190,78,.5)':'#33ffe690';x.fillRect((a-.5)*size,(b-.5)*size,size,size);
  }
  // All pieces are drawn equally here. Nothing points to a solution during voting.
  for(const [sq,key] of Object.entries(recap?result:main[0].before)){
@@ -103,7 +126,7 @@ function study(f){
    x.drawImage(sprites[key],(a-.5)*size,(b-.5)*size,size,size);
  }
  x.restore();
- for(let i=0;i<8;i++){
+ if(!appBoard)for(let i=0;i<8;i++){
    const j=s.side==='w'?i:7-i;
    label('abcdefgh'[j],120+i*size,1384,27,ivory,36,'Inter');
    label(String(8-j),32,455+i*size,26,ivory,36,'Inter');
