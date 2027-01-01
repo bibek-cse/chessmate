@@ -166,7 +166,8 @@ export async function make(log, wanted = '') {
     const lib = read('stories.json').map(g => ({ ...g, id: storyId(g.m) })), seen = log.filter(r => r.edit === 'story').length;
     // Strongest stories first, with a little shuffling so that names and years keep changing.
     // Every third story comes from a tournament that has just been played.
-    if (!wanted && seen % 3 === 2) try { const s = await fresh(fish, log, used); if (s) return s; } catch (e) { console.log('No fresh game today:', e.message); }
+    if (wanted === 'fresh' || !wanted && seen % 3 === 2) try { const s = await fresh(fish, log, used); if (s) return s; } catch (e) { console.log('No fresh game today:', e.message); }
+    if (wanted === 'fresh') throw Error('No story in the latest tournament games');
     const rnd = seeded('story' + seen), rest = lib.filter(g => wanted ? g.id === wanted : !used.has(g.id)).slice(0, 14).map((g, i) => [i + rnd() * 9, g]).sort((a, b) => a[0] - b[0]);
     for (const [, g] of rest) { const s = await plan(fish, g, log); if (s) return s; }
     throw Error('No unused story is left. Add games to reels/stories.json');

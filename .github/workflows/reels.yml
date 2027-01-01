@@ -16,7 +16,7 @@ on:
         description: "Puzzle id (empty = the next new one)"
         default: ""
       story:
-        description: "Make a story Short instead: a story id, or any"
+        description: "Make a story Short instead: any, fresh (from a tournament just played) or a story id"
         default: ""
       lesson:
         description: "Make a 16:9 lesson instead: a tactic such as fork, or any"
