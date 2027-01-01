@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths: ['reels/sync_shorts.py']
-permissions: {contents: write}
+permissions: {contents: write, actions: write}
 concurrency: {group: public-shorts-feed}
 jobs:
   sync:
@@ -21,3 +21,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      # GitHub skips many scheduled runs, so each one that does start also makes sure today's videos are on the way.
+      - if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run reels.yml --repo "$GITHUB_REPOSITORY" --ref main -f post="daily batch" || true

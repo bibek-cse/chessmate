@@ -19,9 +19,9 @@ async function open() {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--no-sandbox'] }), g = await b.newPage(); let err = '';
   g.on('pageerror', e => { err = err || String(e); });
   await g.goto(URL_); await g.waitForFunction('window.ready', null, { timeout: 120000 }).catch(() => { throw Error('The scene did not start: ' + err); });
-  return { frame: async f => Buffer.from((await g.evaluate(f => window.draw(f), f)).split(',')[1], 'base64'), close: () => b.close() };
+  return { frame: async f => Buffer.from((await g.evaluate(f => window.draw(f), f)).split(',')[1], 'base64'), thumb: async () => Buffer.from((await g.evaluate(() => window.thumb())).split(',')[1], 'base64'), close: () => b.close() };
 }
-if (OUT === '--shots') { const p = await open(); mkdirSync(A4, { recursive: true }); for (const f of A3.split(',')) writeFileSync(join(A4, `f${f.padStart(4, '0')}.jpg`), await p.frame(+f)); await p.close(); web.close(); }
+if (OUT === '--shots') { const p = await open(); mkdirSync(A4, { recursive: true }); for (const f of A3.split(',')) writeFileSync(join(A4, `f${f.padStart(4, '0')}.jpg`), await p.frame(+f)); if (plan.thumb) writeFileSync(join(A4, 'thumb.jpg'), await p.thumb()); await p.close(); web.close(); }
 else {
   const dir = join(dirname(OUT), 'parts'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   const jobs = Math.max(1, Math.min(4, +process.env.JOBS || cpus().length)), size = Math.ceil(N / (jobs * 2)), parts = []; for (let a = 0; a < N; a += size) parts.push([a, Math.min(N, a + size)]);
@@ -30,6 +30,7 @@ else {
     const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-maxrate', '14M', '-bufsize', '28M', '-preset', 'veryfast', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', tmp], { stdio: ['pipe', 'inherit', 'inherit'] }), done = once(ff, 'close');
     for (let f = a; f < b; f++) if (!ff.stdin.write(await p.frame(f))) await once(ff.stdin, 'drain');
     ff.stdin.end(); const [c] = await done; await p.close(); if (c) throw Error('ffmpeg failed on part ' + i); renameSync(tmp, join(dir, `part${i}.mp4`)); console.log(`part ${i + 1}/${parts.length}  ${Math.round((Date.now() - t0) / 1000)}s`); } }));
+  if (plan.thumb) { const p = await open(); writeFileSync(OUT.replace(/\.mp4$/, '.jpg'), await p.thumb()); await p.close(); }
   web.close(); writeFileSync(join(dir, 'list.txt'), parts.map((_, i) => `file part${i}.mp4`).join('\n') + '\n');
   const sound = A3 ? ['-i', A3, '-map', '0:v', '-map', '1:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '224k'] : [], tmp = OUT.replace(/\.mp4$/, '.tmp.mp4');
   await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', join(dir, 'list.txt'), ...sound, '-c:v', 'copy', '-movflags', '+faststart', '-t', String(N / fps), tmp]); renameSync(tmp, OUT); rmSync(dir, { recursive: true, force: true }); console.log(OUT);

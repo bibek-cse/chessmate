@@ -2,21 +2,27 @@ name: Chess reel
 # Daily 7–12 Shorts and 2–3 landscape lessons: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
-  # Recheck the same daily target at 06:07, 10:07, 14:07, 18:07, 22:07 and 02:07 IST.
-  schedule: [{cron: "37 0,4,8,12,16,20 * * *"}]
+  # GitHub skips many scheduled runs, so this asks twice an hour. A run only fills what is still missing from
+  # today's target and stops within seconds when the day is complete. sync-shorts.yml also starts it.
+  schedule: [{cron: "13,43 * * * *"}]
   workflow_dispatch:
     inputs:
       post:
         description: "Post to YouTube"
         type: choice
-        options: ["no, only make the video", "no, export for Shorts Add sound", private, unlisted, public]
+        options: ["no, only make the video", "no, export for Shorts Add sound", private, unlisted, public, "daily batch"]
         default: "no, only make the video"
       puzzle:
         description: "Puzzle id (empty = the next new one)"
         default: ""
+      lesson:
+        description: "Make a 16:9 lesson instead: a tactic such as fork, or any"
+        default: ""
 permissions: {contents: write, actions: write}
 concurrency: {group: chess-reel}
-env: {GH_TOKEN: "${{ github.token }}"}
+env:
+  GH_TOKEN: "${{ github.token }}"
+  DAILY: "${{ github.event_name == 'schedule' || inputs.post == 'daily batch' }}"
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -28,9 +34,9 @@ jobs:
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reels.yml/enable" || true
       - id: go
         name: Is the channel connected?
-        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", EVENT: "${{ github.event_name }}"}
+        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", LESSON: "${{ inputs.lesson }}"}
         run: |
-          if [ "$EVENT" = workflow_dispatch ]; then echo 'runs=[1]' >> "$GITHUB_OUTPUT"
+          if [ "$DAILY" != true ]; then if [ -n "$LESSON" ]; then echo 'runs=["lesson-1"]'; else echo 'runs=["short-1"]'; fi >> "$GITHUB_OUTPUT"
           elif python3 reels/youtube.py ready; then runs=$(python3 reels/youtube.py remaining); echo "runs=$runs" >> "$GITHUB_OUTPUT"
           else echo "::notice::YouTube is not connected yet, so there is no daily reel. See reels/README.md."; echo 'runs=[]' >> "$GITHUB_OUTPUT"; fi
   reel:
@@ -43,8 +49,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: room
         name: Does YouTube still take uploads today?
-        env: {EVENT: "${{ github.event_name }}"}
-        run: if [ "$EVENT" = workflow_dispatch ] || python3 reels/youtube.py room; then echo "ok=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::Skipped, the daily upload limit was reached."; fi
+        run: if [ "$DAILY" != true ] || python3 reels/youtube.py room; then echo "ok=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::Skipped, the daily upload limit was reached."; fi
       - uses: actions/setup-node@v4
         if: steps.room.outputs.ok
         with: {node-version: 22}
@@ -53,8 +58,12 @@ jobs:
         with: {python-version: "3.12"}
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core
         if: steps.room.outputs.ok
-      - run: pip install -q numpy scipy cryptography google-api-python-client google-auth
+      - run: pip install -q numpy scipy cryptography google-api-python-client google-auth ${{ startsWith(matrix.n, 'lesson-') && 'kokoro-onnx==0.7.0' || '' }}
         if: steps.room.outputs.ok
+      - name: Keep the narrator between runs
+        if: steps.room.outputs.ok && startsWith(matrix.n, 'lesson-')
+        uses: actions/cache@v4
+        with: {path: ~/.cache/kokoro, key: kokoro-v1.0}
       - run: npm ci --prefix reels --no-audit --no-fund
         if: steps.room.outputs.ok
       - name: Select a new lesson or puzzle
@@ -63,11 +72,13 @@ jobs:
           PUZZLE: "${{ inputs.puzzle }}"
           SHORTS_APP: "${{ inputs.post == 'no, export for Shorts Add sound' }}"
           JOB: "${{ matrix.n }}"
+          LESSON: "${{ inputs.lesson }}"
         run: |
           mkdir -p out
           if [[ "$JOB" == lesson-* ]]; then
             python3 reels/youtube.py log all > out/log.json
-            node reels/lesson.mjs out/story.json out/log.json
+            [ "$LESSON" = any ] && LESSON=""
+            node reels/lesson.mjs out/story.json out/log.json "$LESSON"
           else
             python3 reels/youtube.py log > out/log.json
             node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
@@ -75,13 +86,13 @@ jobs:
       - name: Write the music
         if: steps.room.outputs.ok
         run: |
-          if [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.post }}" = public ]; then
-            test "$(jq -r .music reels/config.json)" != memory-reboot || test "$(jq -r .music out/story.json)" = memory-reboot || { echo "::error::Default music missing"; exit 1; }
-          fi
           if [ "$(jq -r .kind out/story.json)" = lesson ]; then
             python3 reels/lesson_audio.py out/story.json out/music.wav
           else
             python3 reels/score.py out/story.json out/music.wav
+          fi
+          if [ "$DAILY" = true ] || [ "${{ inputs.post }}" = public ]; then
+            test "$(jq -r .music reels/config.json)" != memory-reboot || test "$(jq -r .music out/story.json)" = memory-reboot || { echo "::error::Default music missing"; exit 1; }
           fi
       - name: Film the reel
         if: steps.room.outputs.ok
@@ -91,8 +102,8 @@ jobs:
         run: python3 reels/check.py out/story.json out/reel.mp4
       - uses: actions/upload-artifact@v4
         if: steps.room.outputs.ok
-        with: {name: "chess-reel-${{ matrix.n }}", path: "out/reel.mp4\nout/story.json", retention-days: 30}
+        with: {name: "chess-reel-${{ matrix.n }}", path: "out/reel.mp4\nout/reel.jpg\nout/story.json", retention-days: 30}
       - name: Post to YouTube
-        if: steps.room.outputs.ok && (github.event_name == 'schedule' || !startsWith(inputs.post, 'no'))
-        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", POST: "${{ inputs.post }}"}
+        if: steps.room.outputs.ok && (env.DAILY == 'true' || !startsWith(inputs.post, 'no'))
+        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", POST: "${{ inputs.post != 'daily batch' && inputs.post || '' }}"}
         run: python3 reels/youtube.py upload out/story.json out/reel.mp4 "$POST"

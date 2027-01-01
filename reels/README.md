@@ -8,22 +8,21 @@ With `"edit": "quick"`, the first two moves lead into a freeze-frame question an
 
 Set `"edit": "quiz"` for the original 3D quiz renderer.
 
-## Landscape lessons
+## 16:9 lessons
 
-The existing scheduled job also renders 2–3 landscape videos per 06:00 IST day. Set `lessons_per_day` independently of the Shorts range. Both formats share one serial queue, public release spacing, channel verification and quota cooldown. The public Shorts feed excludes lessons.
+The same daily job also makes 2–3 landscape lessons of about 3 to 4 minutes (`lessons_per_day`). They use the look of the predict Shorts: the app's blue board and pieces, a moving camera, glowing squares and A/B/C cards.
 
-Lessons rotate through openings, tactics, middlegame strategy and endgames. The picker uses unused course positions first, then themed puzzles from the app. Stockfish compares three moves at depth 16. The video uses on-screen explanations, a prediction pause, two alternative lines, a main line and a recap. The supplied Memory Reboot edit crossfades under the lesson.
+Each lesson teaches one tactic from `motifs.mjs` and follows the same steps.
 
-For a local preview after installing dependencies, run these commands from the repository root.
+1. A position with three moves and a **10-second timer**.
+2. Both wrong answers are played out, then the solution move by move, with a 5-second stop in the middle.
+3. The idea behind the tactic, three signs to spot it and one tip.
+4. A second position with the same tactic as a test, with another 10-second timer.
 
-```sh
-mkdir -p out
-echo '[]' > out/preview-log.json
-node reels/lesson.mjs out/lesson.json out/preview-log.json
-python3 reels/lesson_audio.py out/lesson.json out/lesson.wav
-node reels/render.mjs out/lesson.json out/lesson.mp4 out/lesson.wav
-python3 reels/check.py out/lesson.json out/lesson.mp4
-```
+Lessons rotate through tactics, mating patterns, hidden moves and endgames, and never repeat a position. Stockfish checks that the answer wins and that the two other moves do not. Narration: Kokoro, voice Emma. Every lesson gets its own title, chapters, tags and thumbnail. YouTube only accepts custom thumbnails after you verify a phone number at [youtube.com/verify](https://www.youtube.com/verify).
+
+- **Make one now:** [Chess reel](https://github.com/bibek-cse/chessmate/actions/workflows/reels.yml) → Run workflow, and type `any` or a tactic such as `fork` under *lesson*.
+- **On a computer:** `mkdir -p out && echo '[]' > out/log.json`, then `node reels/lesson.mjs out/story.json out/log.json fork`, `python3 reels/lesson_audio.py out/story.json out/music.wav`, `node reels/render.mjs out/story.json out/lesson.mp4 out/music.wav` and `python3 reels/check.py out/story.json out/lesson.mp4` (needs `pip install kokoro-onnx numpy scipy`).
 
 ## Connect the channel once (5 minutes, on a phone)
 
@@ -33,7 +32,7 @@ python3 reels/check.py out/lesson.json out/lesson.mp4
 
 That also puts the banner and the description on the channel. YouTube only lets you change the **profile picture** by hand: use [`brand/profile.png`](brand/profile.png).
 
-From then on it runs by itself. Any other channel is refused.
+From then on it runs by itself. GitHub skips many scheduled runs, so the job asks twice an hour and only fills what is missing from the day's target. To start today's videos at once, choose **daily batch** under Run workflow. Any other channel is refused.
 
 ## Settings (`config.json`)
 
@@ -63,7 +62,9 @@ Scheduled posts include the mixed audio inside the MP4. The mix lowers Memory Re
 
 To use the Shorts sound picker, run **Actions → Chess reel → Run workflow → no, export for Shorts Add sound**. Download `reel.mp4` from the run artifact and import it into YouTube Shorts. Tap **Add sound** and search for Memory Reboot or choose a trending track available to your account. The export keeps only the chess effects and does not auto-post. When possible, align the beat with the first move at 27.67 seconds. This manual export does not reserve the puzzle in the automatic upload log.
 
-The default in `config.json` is `"music": "memory-reboot"`. The renderer uses `music/memory-reboot.ogg` at its original speed with timed move effects. The clip starts at 3:39.55 in the supplied ultra-slowed edit, so the beat returns at the first winning move. Use a 50-second stereo clip to cover mates in 2 through 5.
+The default in `config.json` is `"music": "memory-reboot"`. It applies to Shorts and lessons. In lessons it plays softly under the narration, and its drop lands on the first answer. The renderer uses `music/memory-reboot.ogg` at its original speed with timed move effects. The clip starts at 3:39.55 in the supplied ultra-slowed edit, so the beat returns at the first winning move. Use a 50-second stereo clip to cover mates in 2 through 5.
+
+YouTube recognises this recording (Content ID). The owner decides what happens to a claimed video: it can stay up, earn money for the owner, or be blocked in some countries. [YouTube blocks claimed Shorts longer than one minute](https://support.google.com/youtube/answer/6013276), so `check.py` refuses reels of 59 seconds or more. Look at the **Restrictions** column in YouTube Studio now and then.
 
 Set `"music": "rotate"` to restore the previous selection. If the clip is missing, the picker also uses this rotation and credits only the selected track.
 
