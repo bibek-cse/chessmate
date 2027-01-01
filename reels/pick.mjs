@@ -1,4 +1,5 @@
 import {predictionEdit,quickEdit} from './quick.mjs';
+import {nextTrack,credit} from './mix.mjs';
 import {recent} from './recent.mjs';
 import { chooseDesign } from './designs.js';
 // Picks one puzzle nobody has seen on the channel yet and turns it into a reel plan (story.json).
@@ -141,8 +142,11 @@ const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); 
 export function dress(s, log = [], preference = preferredMusic, board = preferredBoard) {
   const r = seeded(s.id + log.length), last = k => log.slice(-k).map(x => x.music), tracks = LIB.tracks.filter(t => !last(LIB.tracks.length - 4).includes(t.title));
   const styles = STYLES.filter(([k]) => k === 'slowed' ? last(1)[0] !== k : !last(3).includes(k));
+  const other = preference === 'memory-reboot' && s.edit === 'predict' ? nextTrack(log, 'predict') : null;
   if (preference === 'shorts-app') {
     s.music = 'shorts-app';
+  } else if (other) {
+    credit(predictionEdit(s, other.bar), other);
   } else if (preference === 'memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) {
     s.music = preference;
     s.yt.description = s.yt.description.replace('\n\n#chess', '\n\nMusic: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz.\n\n#chess');

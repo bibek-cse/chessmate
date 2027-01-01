@@ -18,6 +18,11 @@ on:
       short_for:
         description: "Make a Short for a longer video: any, or its YouTube video id"
         default: ""
+      music:
+        description: "Music of a Short"
+        type: choice
+        options: [auto, memory-reboot, funk-power, raya, solo-hero, kyuto]
+        default: auto
       lesson:
         description: "Make a longer 16:9 video instead: any, analysis, fresh, opening, italian, fork..."
         default: ""
@@ -77,6 +82,7 @@ jobs:
           JOB: "${{ matrix.n }}"
           LESSON: "${{ inputs.lesson }}"
           SHORT_FOR: "${{ inputs.short_for }}"
+          MUSIC: "${{ inputs.music }}"
         run: |
           mkdir -p out
           if [[ "$JOB" == lesson-* ]]; then
@@ -103,7 +109,7 @@ jobs:
             python3 reels/score.py out/story.json out/music.wav
           fi
           if [ "$DAILY" = true ] || [ "${{ inputs.post }}" = public ]; then
-            test "$(jq -r .music reels/config.json)" != memory-reboot || test "$(jq -r .music out/story.json)" = memory-reboot || test "$(jq -r .edit out/story.json)" = story || { echo "::error::Default music missing"; exit 1; }
+            test "$(jq -r .music reels/config.json)" != memory-reboot || test "$(jq -r .music out/story.json)" = memory-reboot || test "$(jq -r .edit out/story.json)" = story || jq -e --arg m "$(jq -r .music out/story.json)" '.tracks[]|select(.id==$m)' reels/music/mix.json > /dev/null || { echo "::error::Default music missing"; exit 1; }
           fi
       - name: Film the reel
         if: steps.room.outputs.ok

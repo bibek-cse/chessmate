@@ -1,0 +1,49 @@
+{
+ "note": "Edits for Shorts only. drop: second of the big moment in the file. bar: one bar in frames at 30 fps. story: long enough for story Shorts. duck: how loud it stays while the timer runs.",
+ "tracks": [
+  {
+   "id": "funk-power",
+   "title": "FUNK POWER (Ultra Slowed)",
+   "credit": "yatashi, LLOYDS PH",
+   "feel": "energetic",
+   "file": "funk-power.ogg",
+   "drop": 24.5,
+   "bar": 75.675,
+   "story": true,
+   "duck": 0.8
+  },
+  {
+   "id": "raya",
+   "title": "Raya (Slowed)",
+   "credit": "Zericxxn",
+   "feel": "slow, calm middle, then it comes back",
+   "file": "raya.ogg",
+   "drop": 24.5,
+   "bar": 73.47,
+   "story": true,
+   "duck": 0.85
+  },
+  {
+   "id": "solo-hero",
+   "title": "Everyone took the easy way..Expect One",
+   "credit": "SoloHeroAnimations",
+   "feel": "heavy, full power from the drop",
+   "file": "solo-hero.ogg",
+   "drop": 15.7,
+   "bar": 65.16,
+   "story": false,
+   "duck": 0.8
+  },
+  {
+   "id": "kyuto",
+   "title": "A brilliant move for safe promotion",
+   "credit": "Kyuto Machi",
+   "feel": "short and punchy",
+   "file": "kyuto.ogg",
+   "drop": 16.289,
+   "bar": 69.81,
+   "story": false,
+   "duck": 0.8
+  }
+ ]
+}

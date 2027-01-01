@@ -9,6 +9,7 @@ import { predictionEdit } from './quick.mjs';
 import { study, shows, tell, pool, trapRow, TOPICS } from './lesson.mjs';
 import { plan, storyId, replay } from './story.mjs';
 import { parents, card, link } from './next.mjs';
+import { nextTrack, retime } from './mix.mjs';
 
 const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }, SIDE = { w: 'White', b: 'Black' }, other = s => s === 'w' ? 'b' : 'w', cap1 = s => s[0].toUpperCase() + s.slice(1);
 const ply = (m, more = {}) => ({ from: m.from, to: m.to, cap: !!m.captured, piece: m.piece, san: m.san, ...more });
@@ -76,7 +77,7 @@ async function practice(fish, topic, next, log) {
 export async function child(fish, r, log) {
   const next = card(r);
   if (r.edit !== 'analysis') return practice(fish, r.topic, next, log);
-  if (!log.some(x => x.id === storyId(r.record.m))) { const s = await plan(fish, r.record, log, next); if (s) return s; }
+  if (!log.some(x => x.id === storyId(r.record.m))) { const s = await plan(fish, r.record, log, next), t = s && nextTrack(log, 'story'); if (s) return t ? retime(s, t) : s; }
   return moment(fish, r.record, next, log);
 }
 export async function make(log, wanted = '') {
