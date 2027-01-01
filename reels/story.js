@@ -1,6 +1,6 @@
 // Draws one frame of a story Short, 1080x1920. Same look as the predict Shorts: the app's board and pieces, a moving camera, glows, badges and cream cards.
 // The plan, with the frame of every move and caption, comes from story.mjs. window.draw(frame) returns a JPEG.
-import * as T from 'three';import {SVGLoader} from 'three/addons/loaders/SVGLoader.js';
+import {CHOICE,drawChoices,drawTargets} from './choices.js';import * as T from 'three';import {SVGLoader} from 'three/addons/loaders/SVGLoader.js';
 const S=await(await fetch('/story.json')).json(),B=S.beat,cv=document.querySelector('#o'),x=cv.getContext('2d'),W=1080,H=1920;cv.width=W;cv.height=H;
 const cyan='#56ffea',gold='#ffd461',ivory='#fffaf0',ink='#101419',red='#ff5d50',green='#98ee99',cream='#f6f4ed',COL={cyan,gold,ivory,red,green};
 const mix=(a,b,t)=>a+(b-a)*t,cl=(v,l=0,h=1)=>Math.min(h,Math.max(l,v)),smooth=v=>cl(v)**2*(3-2*cl(v)),ease=(a,b,f)=>smooth((f-a)/(b-a)),eo=t=>1-(1-cl(t))**3;
@@ -56,6 +56,7 @@ function board(f){
  else if(last&&last.fast&&!quiz){const m=MV[last.i];x.fillStyle='rgba(240,190,78,.45)';for(const q of[m.from,m.to]){const[u,v]=xy(q);x.fillRect((u-.5)*size,(v-.5)*size,size,size)}}
  if(isHook&&f>=B.won){glow(Object.keys(POS[P]).find(q=>POS[P][q]===(flip?'w':'b')+'k'),gold,.75*ease(B.won,B.won+8,f))}
  const over=f>=B.answer&&f<B.more&&S.mate&&/#/.test(MV[Math.max(0,base-1)].san);if(over){const lk=Object.keys(POS[base]).find(q=>POS[base][q]===(flip?'w':'b')+'k');glow(lk,red,.85*ease(0,8,dt<0?9:dt))}
+ const picks=S.options.map(o=>({from:o[2],to:o[3],piece:o[4],cap:o[0].includes('x')})),grown=picks.map((_,i)=>quiz?cl((f-B.ask-6-i*9)/14):0);drawTargets(x,picks,xy,size,grown);
  const piece=(key,a,b,sc=1,g='',al=1)=>{x.save();x.globalAlpha=al;x.translate(a*size,b*size);x.scale(sc,sc);x.shadowBlur=g?30:6;x.shadowColor=g||'#0006';x.shadowOffsetY=g?0:5;x.drawImage(sprites[key],-size/2,-size/2,size,size);x.restore()};
  const pos=POS[Math.min(base,POS.length-1)];
  if(cur){const m=MV[cur.i],tr=ease(cur.land-cur.d,cur.land,f),arc=cur.fast?0:Math.sin(tr*Math.PI),A=xy(m.from),Z=xy(m.to),castle=/[kq]/.test(m.flag)?(m.flag.includes('k')?['h'+m.to[1],'f'+m.to[1]]:['a'+m.to[1],'d'+m.to[1]]):null;
@@ -66,6 +67,7 @@ function board(f){
  if(act&&!quiz&&f<B.total-18){const m=MV[act.i],[u,v]=xy(m.to),t=tintOf(act);if(dt<15){x.save();x.strokeStyle=t;x.lineWidth=8*(1-dt/15);x.globalAlpha=1-dt/15;x.beginPath();x.arc(u*size,v*size,size*(.33+dt*.065),0,7);x.stroke();x.restore()}
   if(m.x)shatter(u*size,v*size,dt,m.c==='w'?'b':'w');const b=badgeOf(act);if(b&&f<B.more)badge((u+(u>3?-.43:.43))*size,(v+(v<-3?.43:-.42))*size,size,b,t,1+pulse*.4)}
  if(f>=B.why+10&&f<B.more&&!S.mate){const to=xy(ans.to),g=eo((f-B.why-12)/12);if(base===P+1)for(const q of S.key.targets)arrowG(to,xy(q),size,gold,g)}
+ if(quiz)drawChoices(x,picks,xy,size,grown);
  x.restore();
  {const a=zoomed;if(a>0){x.save();x.globalAlpha=a;const g=x.createLinearGradient(0,325,0,1585);g.addColorStop(0,'#0e131b');g.addColorStop(.07,'#0e131bd0');g.addColorStop(.19,'#0e131b00');g.addColorStop(.84,'#0c101700');g.addColorStop(1,'#0c1017');x.fillStyle=g;x.fillRect(0,325,W,1262);x.restore()}}
  return{base,act,dt,quiz}
@@ -77,7 +79,7 @@ function strip(f,base,y){const pts=S.points[Math.min(base,S.points.length-1)],ol
  const t=pts>0?'−'+pts:pts<0?'+'+-pts:'0';label(t,900,y+62,84,pts>0?red:ivory,170);label('points',900,y+124,27,'#a8b4c9',170,'Inter','center','600')}
 function pill(f,st){if(!st.act||st.quiz||st.dt<0)return;const str=MV[st.act.i].san;x.save();x.globalAlpha=ease(0,4,st.dt);x.font='66px Anton';const w=x.measureText(str).width+72;rect(540-w/2,1322,w,92,20,ink);label(str,540,1372,64,tintOf(st.act));x.restore()}
 function handle(y=1650,a=1){x.save();x.globalAlpha=a;x.drawImage(brand,382,y-30,52,52);label('@ChessMateAI',572,y,33,'#f2f5fb',320,'Inter');x.restore()}
-function cards(f,hit){S.options.forEach((o,i)=>{const a=ease(B.ask+i*3,B.ask+i*3+8,f),h=hit&&i===S.at;if(!a)return;x.save();x.globalAlpha=a*(hit&&!h?.35:1);x.translate(210+330*i,1512+35*(1-a));if(h){x.shadowBlur=40;x.shadowColor=cyan;x.scale(1.05,1.05)}rect(-154,-75,308,150,22,h?cyan:cream);x.shadowBlur=0;disc(-99,-15,33,ink);label('ABC'[i],-99,-14,38,h?cyan:gold);label(o[0],39,-16,58,ink,175);label(o[1],0,43,28,ink,284,'Inter');x.restore()})}
+function cards(f,hit){S.options.forEach((o,i)=>{const a=ease(B.ask+i*3,B.ask+i*3+8,f),h=hit&&i===S.at;if(!a)return;x.save();x.globalAlpha=a*(hit&&!h?.35:1);x.translate(210+330*i,1512+35*(1-a));if(h){x.shadowBlur=40;x.shadowColor=cyan;x.scale(1.05,1.05)}rect(-154,-75,308,150,22,h?cyan:cream);x.shadowBlur=0;rect(-154,57,308,18,[0,0,22,22],CHOICE[i]);disc(-99,-15,36,ink);disc(-99,-15,32,CHOICE[i]);label('ABC'[i],-99,-14,38,ink);label(o[0],39,-16,58,ink,175);label(o[1],0,36,28,ink,284,'Inter');x.restore()})}
 function paper(rows,a,rot,f,f0){if(a<=0)return;x.save();x.globalAlpha=a;x.fillStyle='#080e19ee';x.fillRect(0,0,W,H);x.translate(540,880);x.rotate(rot+.0004*(f-f0));const z=mix(1.14,1,eo((f-f0)/10));x.scale(z,z);x.shadowBlur=60;x.shadowColor='rgba(0,0,0,.6)';rect(-486,-320,972,640,8,'#faf4e1');x.shadowBlur=0;rect(-420,-262,840*ease(f0-2,f0+12,f),104,0,gold);for(const[s,y,z2,font]of rows)label(s,0,y,z2,ink,font==='Inter'?820:868,font||'Anton');x.restore()}
 window.draw=f=>{
  x.globalAlpha=1;x.fillStyle=bg;x.fillRect(0,0,W,H);const st=board(f),G=S.game,where=`${G.place}, ${G.year}`.toUpperCase();

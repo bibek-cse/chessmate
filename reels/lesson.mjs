@@ -116,7 +116,7 @@ const A = (q, col) => ['a', q.from, q.to, col];
 // One question: ten seconds to choose, the wrong answers played out, then the solution. Also used by analysis.mjs, which passes its own words in o.
 export function ask(out, s, test, pick, o = {}) {
     s.pos = [new Chess(s.fen)]; for (const { m } of s.line) { const n = new Chess(s.pos.at(-1).fen()); n.move(m.san); s.pos.push(n); }
-    const S = SIDE[s.side], plainly = s.options.map(o => label(o.m)), cards = s.options.map((o, i) => [o.m.san.replace('#', '+'), new Set(plainly).size === 3 ? plainly[i] : `${cap1(NAME[o.m.piece])} ${o.m.captured ? 'takes' : 'to'} ${o.m.to}`]), flip = s.side === 'b' ? 1 : 0, sub = S.toUpperCase() + ' TO MOVE';
+    const S = SIDE[s.side], plainly = s.options.map(o => label(o.m)), cards = s.options.map((o, i) => [o.m.san.replace('#', '+'), new Set(plainly).size === 3 ? plainly[i] : `${cap1(NAME[o.m.piece])} ${o.m.captured ? 'takes' : 'to'} ${o.m.to}`]), flip = s.side === 'b' ? 1 : 0, sub = S.toUpperCase() + ' TO MOVE', arrows = s.options.map(o => ({ from: o.m.from, to: o.m.to, piece: o.m.piece, cap: !!o.m.captured }));
     const board = new Chess(s.fen), men = col => board.board().flat().filter(p => p && p.color === col && !'pk'.includes(p.type)).map(p => p.type).sort((x, y) => VAL[y] - VAL[x]).join('');
     const sum = t => [...t].reduce((n, x) => n + VAL[x], 0) + 0, mine = men(s.side), his = men(other(s.side)), gap = sum(his) - sum(mine);
     const goal = s.forced ? 'FIND THE MOVE THAT FORCES MATE' : 'FIND THE WINNING MOVE', P = (n, o = {}) => ({ k: test ? 'YOUR TEST' : 'FIND THE MOVE', t: goal, s: sub, cards, show: n, ...o });
@@ -127,9 +127,9 @@ export function ask(out, s, test, pick, o = {}) {
     const K = test ? 'YOUR TEST' : o.k || 'CHESS LESSON';
     out.push({ ...(o.first || first), ...(o.keep ? {} : { fen: s.fen, flip, ev: '' }), p: { k: K, t: goal, s: sub }, marks: [], wide: 1, after: .3, thumb: test ? 0 : 1 });
     out.push({ say: `It's ${S} to move. ${fact}`, p: { k: K, t: gap >= 3 && !board.isCheck() ? `${S.toUpperCase()} IS BEHIND` : sub, s: gap >= 3 && !board.isCheck() ? sub : undefined, mat, d: mat ? undefined : fact }, marks: s.mate || board.isCheck() ? [['s', king(board, board.isCheck() ? s.side : other(s.side)), 'cyan']] : [], wide: 1 });
-    s.options.forEach((o, i) => out.push({ say: `${['Is it A:', 'B:', 'Or C:'][i]} ${spoken(o.m)}${ending(o.m.san.replace('#', '+'))}?`, p: P(i + 1), marks: [A(o.m, 'cyan')], wide: 1 }));
-    out.push({ say: test ? 'Ten seconds. Go!' : pick(['You have ten seconds. Pause the video if you want longer.', 'Ten seconds on the clock. Pause if you need more time.']), p: P(3), marks: [], wide: 1 });
-    out.push({ count: 10, p: P(3, { count: 1 }), marks: [], wide: 1 });
+    s.options.forEach((o, i) => out.push({ say: `${['Is it A:', 'B:', 'Or C:'][i]} ${spoken(o.m)}${ending(o.m.san.replace('#', '+'))}?`, p: P(i + 1), marks: [], pick: arrows, show: i + 1, wide: 1 }));
+    out.push({ say: test ? 'Ten seconds. Go!' : pick(['You have ten seconds. Pause the video if you want longer.', 'Ten seconds on the clock. Pause if you need more time.']), p: P(3), marks: [], pick: arrows, show: 3, wide: 1 });
+    out.push({ count: 10, p: P(3, { count: 1 }), marks: [], pick: arrows, show: 3, wide: 1 });
     const wrong = s.options.map((o, i) => [o, i]).filter(([o]) => !o.answer), miss = [], L = 'ABC';
     if (!test) {
       out.push({ ch: `Why ${wrong.map(([, i]) => L[i]).join(' and ')} fail`, say: pick(['Time\'s up. Write your letter in the comments, and let\'s test all three.', 'Time\'s up. Did you choose? Let\'s check every answer.']), p: { k: 'TIME IS UP', t: 'COMMENT YOUR LETTER', s: 'A, B OR C?', cards, show: 3 }, wide: 1, after: .2 });

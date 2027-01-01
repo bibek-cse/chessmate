@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import youtube
@@ -7,18 +7,28 @@ from sync_shorts import feed
 
 
 class ScheduleTest(unittest.TestCase):
+    def test_daily_number(self):
+        days = [date(2027, 1, 1)+timedelta(days=i) for i in range(365)]
+        n = [youtube.count(d) for d in days]
+        self.assertEqual(set(n), set(range(7, 13)))
+        self.assertTrue(all(a != b for a, b in zip(n, n[1:])))
+        self.assertTrue(all(40 < n.count(x) < 85 for x in range(7, 13)))       # every number gets its turn
+        self.assertEqual({youtube.longer(x) for x in n}, {2, 3})
+
     def test_retry(self):
         now = datetime(2027, 1, 1, 4, 17, tzinfo=timezone.utc)
-        target = youtube.remaining([], now)
-        self.assertTrue(7 <= target <= 12)
+        both = lambda log, t: len(youtube.batch(log, t))
+        target = both([], now)
+        self.assertEqual(target, youtube.count(date(2027, 1, 1)))
         row = dict(video='1', made=now.isoformat(), visibility='public')
         log = [row, row, dict(row, video='p', visibility='private'),
                dict(row, video='old', made=(now-timedelta(days=1)).isoformat())]
-        self.assertEqual(youtube.remaining(log, now+timedelta(hours=8)), target-1)
-        self.assertEqual(youtube.remaining([dict(row, video=str(i)) for i in range(target)], now), 0)
+        self.assertEqual(both(log, now+timedelta(hours=8)), target-1)
+        full = [dict(row, video=str(i), kind='lesson' if i < youtube.longer(target) else 'short') for i in range(target)]
+        self.assertEqual(both(full, now), 0)
 
     def test_reset_and_prebooked_releases(self):
-        start = datetime(2027, 1, 2, 0, 30, tzinfo=timezone.utc)
+        start = datetime(2027, 1, 2, 0, 30, tzinfo=timezone.utc)          # 06:00 IST
         before = start - timedelta(seconds=1)
         self.assertEqual(youtube.cycle(before), start-timedelta(days=1))
         self.assertEqual(youtube.cycle(start), start)
@@ -27,32 +37,24 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(youtube.remaining([row], start), youtube.remaining([], start)-1)
         self.assertIsNone(youtube.release([], before, scheduled=True))
 
-    def test_automated_days(self):
-        import random
-        rng = random.Random(42)
-        log, targets = [], set()
-        for i in range(60):
-            start = datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)+timedelta(days=i)
-            target = youtube.remaining(log, start)
-            targets.add(target)
-            for j in range(target):
-                now = start+timedelta(minutes=15+8*j)
-                t = youtube.release(log, now, rng, scheduled=True)
-                self.assertTrue(now+timedelta(minutes=30)<t<start+timedelta(days=1))
-                self.assertTrue(all(abs(t-youtube.public_time(r))>=timedelta(hours=1) for r in log))
-                log.append(dict(video=str(len(log)), public_at=t.isoformat(), visibility='public'))
-            self.assertIsNone(youtube.release(log, now, rng, scheduled=True))
-        self.assertEqual(targets,set(range(7,13)))
+    def test_upload_limit(self):
+        t = datetime(2027, 1, 1, 17, 36, tzinfo=timezone.utc)
+        h = lambda x: t+timedelta(hours=x)
+        log = [dict(video=str(i), made=h(x).isoformat()) for i, x in enumerate((-30, -20, -1))]
+        self.assertTrue(youtube.room(log, None, h(1)))
+        self.assertFalse(youtube.room(log, t, h(3)))
+        self.assertTrue(youtube.room(log, t, h(4.1)))                                        # the one from 20 hours before has expired
+        self.assertFalse(youtube.room(log+[dict(video='n', made=h(4.2).isoformat())], t, h(5)))   # and its place is used again
+        self.assertTrue(youtube.room(log, t, h(24)))
 
-    def test_mixed_schedule(self):
+    def test_days(self):
         import random
         rng = random.Random(52)
-        log = []
-        for i in range(30):
+        log, minutes = [], set()
+        for i in range(120):
             start = datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)+timedelta(days=i)
             jobs = youtube.batch(log, start)
-            self.assertIn(sum(j.startswith('lesson-') for j in jobs), (3,4))
-            self.assertIn(sum(j.startswith('short-') for j in jobs), range(7,13))
+            self.assertEqual(len(jobs), youtube.count(start.date()))
             self.assertEqual(jobs[0], 'lesson-1')
             parent=None
             for j,job in enumerate(jobs):
@@ -64,8 +66,10 @@ class ScheduleTest(unittest.TestCase):
                 if kind=='lesson': parent=t
                 else: self.assertGreaterEqual(t, parent+timedelta(hours=1))      # a Short never points to a video that is not public yet
                 self.assertTrue(all(abs(t-youtube.public_time(r))>=timedelta(hours=1) for r in log))
+                minutes.add(t.minute)
                 log.append(dict(video=str(len(log)),kind=kind,public_at=t.isoformat(),visibility='public'))
             self.assertEqual(youtube.batch(log, now), [])
+        self.assertGreater(len(minutes), 50)                                     # random minutes, not every hour on the dot
 
     def test_channel_shorts(self):
         api = MagicMock()

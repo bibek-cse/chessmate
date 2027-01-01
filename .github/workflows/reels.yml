@@ -1,5 +1,5 @@
 name: Chess reel
-# Daily 3–4 longer videos (game analyses and lessons) and 7–12 Shorts that each point to one of them: pick a new game, film it, add music and post it to YouTube. Settings: reels/config.json.
+# 7–12 videos a day, a different number every day: 2–3 longer ones (game analyses and lessons) and Shorts that each point to one of them. Pick a new game, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
   # GitHub skips many scheduled runs, so this asks twice an hour. A run only fills what is still missing from

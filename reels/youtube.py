@@ -7,7 +7,7 @@
     python3 reels/youtube.py upload out/story.json out/reel.mp4 [private|unlisted|public|now]   public waits for the next free slot, now does not
 The sign-in is stored encrypted on the yt-login branch. It is useless without the YT_CLIENT_SECRET repository secret."""
 import base64, hashlib, json, os, random, subprocess, sys, tempfile, time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,16 +55,33 @@ def save_log(log, message, limit=None):
     write_branch(LOG, {"log.json": (json.dumps(log, indent=1, ensure_ascii=False) + "\n").encode(), **({"limit.txt": limit} if limit else {})}, message)
 
 
-def room(now=None):
-    t = read_branch(LOG, "limit.txt")
-    return not t or (now or datetime.now(timezone.utc)) - datetime.fromisoformat(t.decode().strip()) > timedelta(hours=12)
+def room(log, limit, now=None):
+    """YouTube allows a channel a certain number of uploads in 24 hours and does not say how many.
+    After a refusal, one upload becomes possible each time an older one is 24 hours old."""
+    if not limit:
+        return True
+    now, day = now or datetime.now(timezone.utc), timedelta(days=1)
+    made = [datetime.fromisoformat(r["made"]) for r in log if r.get("video") and r.get("made")]
+    return now - limit >= day or sum(limit-day < t <= now-day for t in made) > sum(t > limit for t in made)
 
 
-def count(rnd=random):
-    """A number between the two in per_day, so no two days look the same. Never more than 12."""
+def count(day):
+    """How many videos go public on this publishing day, Shorts and longer ones together: a random number
+    from per_day, and never the same number two days in a row."""
     n = CFG["per_day"]
     a, b = n if isinstance(n, list) else (n, n)
-    return max(1, min(12, rnd.randint(a, b)))
+    a, b = max(1, a), min(12, b)
+    last, d = None, min(day, date(2027, 1, 1))
+    while True:
+        last = random.Random(f"{HANDLE}{d.isoformat()}").choice([x for x in range(a, b+1) if x != last] or [a])
+        if d == day:
+            return last
+        d += timedelta(days=1)
+
+
+def longer(total):
+    """About one in four is a longer video. The rest are its Shorts."""
+    return max(1, int(total*CFG["longer_share"] + .5))
 
 
 def minutes(value):
@@ -85,9 +102,8 @@ def public_time(row):
 
 def remaining(log, now=None, kind="short"):
     start = cycle(now or datetime.now(timezone.utc))
-    target = count(random.Random(HANDLE + start.date().isoformat()))
-    if kind == "lesson":
-        target = random.Random("lessons:" + HANDLE + start.date().isoformat()).randint(*CFG["lessons_per_day"])
+    total = count(start.date())
+    target = longer(total) if kind == "lesson" else total - longer(total)
     done = {row["video"] for row in log if row.get("video") and row.get("kind", "short") == kind
             and (t := public_time(row)) and start <= t < start + timedelta(days=1)}
     return max(0, target - len(done))
@@ -241,10 +257,12 @@ def release(log, now=None, rnd=random, scheduled=False, kind="short", after=None
         if slots:
             if not scheduled:
                 return rnd.choice(slots)
-            if kind == "lesson":                          # videos go first, so that their Shorts can follow the same day
-                return slots[0]
-            # Reserve space for later renders, picking from the first share of free slots.
-            return rnd.choice(slots[:max(1, len(slots)//need)])
+            # Any minute in the first share of the free time, so that the rest of today's videos still fit behind it.
+            last = slots[max(1, len(slots)//need)-1]
+            if len(slots) < need+3:                        # a tight day keeps to the full slots
+                return slots[0] if kind == "lesson" else last
+            free = (slots[0]+timedelta(minutes=m) for m in range(int((last-slots[0]).total_seconds())//60+1))
+            return rnd.choice([t for t in free if all(abs(t-x) >= apart for x in taken)])
     if scheduled:
         return None
     stop("No available release slot")
@@ -314,7 +332,7 @@ def upload(story_file, video, visibility=""):
         except Exception as e:
             if "uploadLimitExceeded" in str(e) or "quotaExceeded" in str(e):
                 save_log(log, "YouTube's daily upload limit was reached", datetime.now(timezone.utc).isoformat(timespec="seconds").encode())
-                print("::warning::YouTube's daily upload limit for the channel is reached. The remaining reels of today are skipped and tomorrow's run goes on as usual.")
+                print("::warning::YouTube's daily upload limit for the channel is reached. The rest follows as soon as YouTube takes uploads again.")
                 return
             raise
     if story.get("kind") == "lesson":
@@ -343,9 +361,12 @@ if __name__ == "__main__":
             stop("Upload history unavailable. Refusing to schedule a duplicate batch.")
         print(json.dumps(batch(json.loads(raw))))
     elif cmd == "count":
-        print(json.dumps(list(range(1, count() + 1))))
+        today = cycle(datetime.now(timezone.utc)).date()
+        for d in (today+timedelta(days=i) for i in range(14)):
+            print(d, count(d), "videos:", longer(count(d)), "longer and", count(d)-longer(count(d)), "Shorts")
     elif cmd == "room":
-        sys.exit(0 if room() else 1)
+        limit = read_branch(LOG, "limit.txt")
+        sys.exit(0 if room(load_log(), limit and datetime.fromisoformat(limit.decode().strip())) else 1)
     elif cmd == "log":
         raw = read_branch(LOG, "log.json")
         if not raw and DAILY:
