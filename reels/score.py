@@ -47,6 +47,33 @@ def riser(l):
     return (a*(1-u)+b*u+s)*u**2.4
 def whoosh(l=.5):
     t=T(l);return flt(rng.normal(size=len(t)),[400,3000],'band')*np.sin(np.pi*t/l)**2
+if Y.get('edit') == 'quick':
+    # Align the supplied clip's drop with the actual first move in the short cut.
+    if STYLE == 'memory-reboot':
+        audio = Path(__file__).parent / 'music' / 'memory-reboot.ogg'
+        data = subprocess.run(['ffmpeg','-v','error','-i',str(audio),'-ar',str(SR),'-ac','2','-f','f32le','-'],check=True,capture_output=True).stdout
+        start = fr(830-SL)
+        bed = np.frombuffer(data,np.float32).reshape(-1,2)[start:start+N].astype(float)
+        if len(bed)!=N or not bed.any(): raise ValueError('Missing music for quick edit')
+        level=np.interp(np.arange(N)/SR*30,[0,4,94,104,142,165,SL-8,SL,MT,TOT],[0,1,1,.54,.54,1,.52,1,.95,.8])
+        dry += bed * (.125/np.sqrt(np.mean(bed**2))) * level[:,None]
+    elif STYLE!='shorts-app':
+        raise ValueError('Unknown short soundtrack')
+    for i,m in enumerate(Y['lead']['line']+Y['line']):
+        f=m['land']
+        put(whoosh(.29),f-9,.185)
+        put(knock(),f,.62 if m['cap'] else .43)
+        if m['cap']: put(boom(.45,115,55),f,.135)
+    put(whoosh(.44),92,.31)
+    put(tick(1120),105,.11)
+    put(whoosh(.68),SL-20,.45)
+    for f in [SL,MT]:
+        put(boom(1.15,156,42),f,.37)
+        put(crash(.65),f,.36)
+    dry[-SR//2:] *= np.linspace(1,0,SR//2)[:,None]
+    wavfile.write(sys.argv[2],SR,(np.tanh(1.25*dry)*30500).astype(np.int16))
+    sys.exit(0)
+
 KEY=int(rng.choice([-5,-4,-3,-3,-2]));hz=lambda m:440*2**((m-69+KEY)/12)   # every reel has its own low key
 def saw(ph,dt):
     p=ph%1;y=2*p-1;a=p<dt;t=np.where(a,p/dt,0);y-=np.where(a,2*t-t*t-1,0);b=p>1-dt;t=np.where(b,(p-1)/dt,0);y-=np.where(b,t*t+2*t+1,0);return y

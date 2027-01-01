@@ -104,3 +104,32 @@ test('broadcast importer rejects unfinished, duplicate and stale scores', () => 
   assert.equal(read(c.pgn().replaceAll('1-0','*')),undefined);
   assert.equal(read(c.pgn(),[],'2027-02-01'),undefined);
 });
+
+import {quickEdit} from '../reels/quick.mjs';
+test('quick championship edits lead into the exact position and keep the game credit', () => {
+  for (const game of featured) {
+    const s=quickEdit(replay(game));
+    assert.equal(s.t.total,468);
+    assert.equal(s.line[0].land,222);
+    assert.ok(s.yt.description.includes(game.source));
+    assert.doesNotMatch(s.yt.description,/A, B or C|mate in/i);
+    const board=new Chess(s.lead.fen);
+    for (const move of s.lead.line) board.move(move.san);
+    if(s.lead.actual) assert.equal(board.fen(),s.fen);
+    else assert.match(s.yt.description,/reset/);
+  }
+  assert.ok(quickEdit(replay(featured[0])).lead.actual);
+});
+test('quick puzzle previews label the alternative and fit the soundtrack', () => {
+  for (let n=2;n<=5;n++) {
+    const s=replay(featured[0]);
+    Object.assign(s,{replay:false,game:null,n,rating:1400});
+    s.line=Array.from({length:n*2-1},(_,i)=>({...s.line[i%3]}));
+    quickEdit(s);
+    assert.equal(s.lead.actual,false);
+    assert.equal(s.lead.fen,s.fen);
+    assert.match(s.yt.description,/reset/);
+    assert.ok(s.line.every((m,i)=>!i || m.land>=s.line[i-1].land+30));
+    assert.ok(s.t.total<=600 && s.t.total>s.line.at(-1).land);
+  }
+});

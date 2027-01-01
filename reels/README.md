@@ -1,8 +1,10 @@
 # Daily chess reels
 
-Every day GitHub makes 5 to 10 new puzzle reels (1080 × 1920, about 45 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
+Every day GitHub makes 5 to 10 new puzzle reels (1080 × 1920, usually 16–19 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
 
-**The reel:** a 3D hook, three options with a 5-second countdown, why the two wrong moves fail, the winning move, the forced mate, the idea on a flat board, and the end card.
+With `"edit": "quick"`, the first two moves lead into a freeze-frame question and a rotating 3D piece. The solution lands at 7.4 seconds on the Memory Reboot drop. When the preceding game moves are unavailable or unsupported, the edit labels a hypothetical line and resets the board. A short explanation and ChessMate AI invitation close the clip.
+
+Set `"edit": "quiz"` to restore the longer countdown and three choices. Rotating tracks also use the longer edit.
 
 ## Connect the channel once (5 minutes, on a phone)
 
@@ -42,7 +44,7 @@ Scheduled posts include the mixed audio inside the MP4. The mix lowers Memory Re
 
 To use the Shorts sound picker, run **Actions → Chess reel → Run workflow → no, export for Shorts Add sound**. Download `reel.mp4` from the run artifact and import it into YouTube Shorts. Tap **Add sound** and search for Memory Reboot or choose a trending track available to your account. The export keeps only the chess effects and does not auto-post. When possible, align the beat with the first move at 27.67 seconds. This manual export does not reserve the puzzle in the automatic upload log.
 
-The default in `config.json` is `"music": "memory-reboot"`. The renderer uses `music/memory-reboot.ogg` at its original speed with countdown and move effects. The clip starts at 3:39.55 in the supplied ultra-slowed edit, so the beat returns at the first winning move. Use a 50-second stereo clip to cover mates in 2 through 5.
+The default in `config.json` is `"music": "memory-reboot"`. The renderer uses `music/memory-reboot.ogg` at its original speed with timed move effects. The clip starts at 3:39.55 in the supplied ultra-slowed edit, so the beat returns at the first winning move. Use a 50-second stereo clip to cover mates in 2 through 5.
 
 Set `"music": "rotate"` to restore the previous selection. If the clip is missing, the picker also uses this rotation and credits only the selected track.
 

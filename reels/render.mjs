@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url)), [, , STORY, OUT, A3,
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
 const web = createServer((q, r) => { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)); try { const b = p === '/story.json' ? story : readFileSync(join(ROOT, p)); r.writeHead(200, { 'content-type': TYPE[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 web.listen(0, '127.0.0.1'); await once(web, 'listening');
-const URL_ = `http://127.0.0.1:${web.address().port}/reels/index.html`;
+const URL_ = `http://127.0.0.1:${web.address().port}/reels/index.html${JSON.parse(story).edit==="quick"?"?quick":""}`;
 const run = (cmd, a) => new Promise((ok, no) => { const p = spawn(cmd, a, { stdio: ['ignore', 'inherit', 'inherit'] }); p.on('error', no); p.on('close', c => c ? no(Error(cmd + ' failed')) : ok()); });
 async function open() {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--no-sandbox'] }), g = await b.newPage(); let err = '';

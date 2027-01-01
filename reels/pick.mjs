@@ -1,3 +1,4 @@
+import {quickEdit} from './quick.mjs';
 import {recent} from './recent.mjs';
 import { chooseDesign } from './designs.js';
 // Picks one puzzle nobody has seen on the channel yet and turns it into a reel plan (story.json).
@@ -133,7 +134,7 @@ export function words(s, rnd = seeded(s.id)) {
 }
 
 // Keep the board rotation independent of the channel's preferred soundtrack.
-const preferredMusic = JSON.parse(readFileSync(at('reels/config.json'), 'utf8')).music;
+const {music:preferredMusic, edit} = JSON.parse(readFileSync(at('reels/config.json'), 'utf8'));
 export const LIB = JSON.parse(readFileSync(at('reels/music/tracks.json'), 'utf8'));
 const STYLES = [['slowed', 5], ['phonk', 2.5], ['epic', 1.5], ['piano', 1.5]];
 const weighted = (list, r) => { let x = r * list.reduce((a, b) => a + b[1], 0); return list.find(b => (x -= b[1]) <= 0)[0]; };
@@ -232,7 +233,9 @@ export async function choose(used, wanted = '') {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , OUT = 'out/story.json', LOG = '', ID = ''] = process.argv, log = LOG && existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : [];
-  const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title)); dress(s, log, process.env.SHORTS_APP === 'true' ? 'shorts-app' : preferredMusic);
+  const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title));
+  if(edit==='quick' && ((preferredMusic==='memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) || process.env.SHORTS_APP==='true')) quickEdit(s);
+  dress(s, log, process.env.SHORTS_APP === 'true' ? 'shorts-app' : preferredMusic);
   s.yt.title = [...s.yt.titles.slice(s.yt.start), ...s.yt.titles.slice(0, s.yt.start)].find(t => !last.has(t)) || s.yt.titles[s.yt.start];
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(s, null, 1));
   if (s.replay) console.log(s.id, s.yt.title, s.solution); else console.log(`${s.id}: ${s.sideName} mates in ${s.n}, rated ${s.rating || 'classic'}. ${s.solution}`); s.options.forEach(o => console.log(` ${o.l} ${o.san} (${o.label})${o.answer ? '  <- answer' : '  ' + o.why + (o.eval == null ? '' : '  (' + o.eval + ')')}`)); console.log(` ${s.yt.title}\n music: ${s.music}, board: ${s.look}`);
