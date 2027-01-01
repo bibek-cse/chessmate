@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { Chess } from '../js/chess.js';
 import { LINES } from '../js/book.js';
 import { Fish, seeded } from './pick.mjs';
-import { study, ask, replay as legal, TOPICS } from './lesson.mjs';
+import { study, ask, again, replay as legal, TOPICS } from './lesson.mjs';
 import { plan, storyId, fresh, replay } from './story.mjs';
 
 const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }, VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, SIDE = { w: 'White', b: 'Black' };
@@ -14,6 +14,7 @@ const other = s => s === 'w' ? 'b' : 'w', cap1 = s => s[0].toUpperCase() + s.sli
 const sq = s => s[0] === 'a' ? 'A' + s[1] : s, ending = san => san.endsWith('#') ? ', checkmate' : san.endsWith('+') ? ', check' : '';
 const say = m => /[kq]/.test(m.flags) ? `castles ${m.flags.includes('k') ? 'kingside' : 'queenside'}` : m.promotion ? `pawn to ${sq(m.to)}, and it becomes a ${NAME[m.promotion]}` : m.captured ? `${NAME[m.piece]} takes the ${NAME[m.captured]} on ${sq(m.to)}` : `${NAME[m.piece]} to ${sq(m.to)}`;
 const clamp = r => r.mate != null ? (r.mate > 0 ? 1500 : -1500) : Math.max(-1200, Math.min(1200, r.cp));
+const kingAt = (fen, c) => new Chess(fen).board().flat().find(p => p && p.type === 'k' && p.color === c).square;
 const key = fen => fen.split(' ').slice(0, 3).join(' ');
 
 // The name of the opening, from the app's own small book. Only the part both games share counts.
@@ -57,8 +58,13 @@ export async function analyse(fish, g, log = []) {
   const chosen = new Set([...notes].map(([i, n]) => [n.w + (i > before - 8 ? .6 : 0) + rnd() * .2, i]).sort((a, b) => b[0] - a[0]).slice(0, 13).map(x => x[1]));
 
   // ---------- the story ----------
+  // The first seconds show the best moment of the game, before anybody is introduced.
+  const mine0 = known ? up(his) : 'A', cold = r.list[P - 2], grab = r.list[P - 1];
+  out.push({ fen: r.fens[P - 2], flip, ev: '', cp: ev[P - 1].cp, mv: cold.lan, san: cold.san, flash: 1, sfx: 'big', bd: '!!', say: `${W} gives away ${known ? his : 'a'} ${s.gave}.`, p: { hook: [up(W), 'GIVES AWAY', `${mine0} ${up(s.gave)}.`] }, marks: [], after: .1 });
+  out.push({ mv: grab.lan, san: grab.san, cp: ev[P].cp, tn: 'red', flash: 1, say: `${L} takes it. ${W} is ${s.deficit} points behind.`, p: { hook: [`${s.deficit} POINTS`, 'BEHIND.'], red: 1 }, marks: [], after: .1 });
+  out.push({ say: `And ${W} still wins this game.`, p: { hook: ['AND STILL', 'WINS.', 'HOW?'] }, marks: [['s', r.fens && kingAt(r.fens[P], foe), 'red']], z: 1.45, sfx: 'big', after: .3 });
   out.push({ ch: 'The players', fen: r.fens[0], flip, ev: '', cp: ev[0].cp, card: [up(where), up(full(g.w)), 'AGAINST', up(full(g.b))], say: `${where}. ${full(g.w)} plays White against ${full(g.b)}${event ? `, at the ${event}` : ''}.`, p: { k: up(where), t: `${up(g.w[1])} VS ${up(g.b[1])}`, s: event ? up(event) : 'FULL GAME ANALYSIS' }, marks: [], wide: 1, after: .3 });
-  out.push({ say: `In this game, ${W} gives away ${his} ${s.gave}, and still wins. Let's find out why.`, p: { k: 'GAME ANALYSIS', t: `${up(W)} GIVES AWAY ${his === 'the' ? 'A' : up(his)} ${up(s.gave)}`, d: 'And still wins. Let’s find out why.' }, marks: [], wide: 1, after: .3 });
+  out.push({ say: `So how can you lose a ${s.gave} and still win? Let's go through the game, move by move.`, p: { k: 'GAME ANALYSIS', t: `HOW DO YOU LOSE A ${up(s.gave)} AND STILL WIN?`, d: 'Let’s go move by move.' }, marks: [], wide: 1, after: .3 });
   let fast = 0, phase = 0;
   for (let i = 0; i < before; i++) {
     const m = r.list[i], S = who(m.color), n = chosen.has(i) ? notes.get(i) : null, ch = i === 0 ? { ch: 'The opening' } : !phase && i >= Math.min(20, before - 6) && (n || fast) ? (phase = 1, { ch: 'The middlegame' }) : {}, P0 = { k: `MOVE ${(i >> 1) + 1}`, t: no(i), ...row(i) };
@@ -109,6 +115,7 @@ export async function analyse(fish, g, log = []) {
   signs.forEach((x, i) => out.push({ say: `${['One', 'Two', 'Three'][i]}. ${x[1]}`, p: { k: 'IN YOUR OWN GAMES', t: 'THREE SIGNS', list: signs.map(x => x[0]), n: i + 1 }, marks: [], clean: 1, wide: 1, after: .15 }));
   out.push({ say: `Would you have given away the ${s.gave}? Write yes or no in the comments, and tell me which game to analyse next.`, p: { k: 'YOUR TURN', t: `WOULD YOU GIVE AWAY THE ${up(s.gave)}?`, s: 'YES OR NO? WRITE IT IN THE COMMENTS' }, marks: [], clean: 1, wide: 1, after: .3 });
   out.push({ end: 1, say: 'You can practise positions like this for free in Chess Mate A.I. The link is in the description. Subscribe, and I\'ll see you in the next game.', p: { end: 1 }, after: 1.8 });
+  out.push(again(out, 'So now you know why.', ['NOW YOU', 'KNOW WHY…']));
   legal(out);
 
   const had = new Set(log.map(x => x.title)), G = cap1(s.gave), His = known ? cap1(his) : 'the';

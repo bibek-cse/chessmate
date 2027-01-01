@@ -2,7 +2,7 @@
 //   node reels/render.mjs out/story.json --shots 60,440,850 out/   → still frames, to look at before a full render
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { cpus } from 'node:os';
 import { dirname, extname, normalize, join } from 'node:path';
@@ -32,6 +32,9 @@ else {
     ff.stdin.end(); const [c] = await done; await p.close(); if (c) throw Error('ffmpeg failed on part ' + i); renameSync(tmp, join(dir, `part${i}.mp4`)); console.log(`part ${i + 1}/${parts.length}  ${Math.round((Date.now() - t0) / 1000)}s`); } }));
   if (plan.thumb) { const p = await open(); writeFileSync(OUT.replace(/\.mp4$/, '.jpg'), await p.thumb()); await p.close(); }
   web.close(); writeFileSync(join(dir, 'list.txt'), parts.map((_, i) => `file part${i}.mp4`).join('\n') + '\n');
-  const sound = A3 ? ['-i', A3, '-map', '0:v', '-map', '1:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '224k'] : [], tmp = OUT.replace(/\.mp4$/, '.tmp.mp4');
+  // A video that loops gets one fixed volume. A volume that adapts along the way would jump where the end meets the beginning.
+  let level = 'loudnorm=I=-14:TP=-1.5:LRA=11';
+  if (A3 && (plan.t.loop || plan.beat?.loop || plan.loops)) { const e = spawnSync('ffmpeg', ['-hide_banner', '-i', A3, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr, I = +[...e.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1)[1]; level = `volume=${(-14 - I).toFixed(2)}dB,alimiter=limit=0.84:attack=2:release=60:level=false`; }
+  const sound = A3 ? ['-i', A3, '-map', '0:v', '-map', '1:a', '-af', level, '-ar', '48000', '-c:a', 'aac', '-b:a', '224k'] : [], tmp = OUT.replace(/\.mp4$/, '.tmp.mp4');
   await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', join(dir, 'list.txt'), ...sound, '-c:v', 'copy', '-movflags', '+faststart', '-t', String(N / fps), tmp]); renameSync(tmp, OUT); rmSync(dir, { recursive: true, force: true }); console.log(OUT);
 }

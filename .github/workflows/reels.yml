@@ -98,7 +98,7 @@ jobs:
           if [ "$(jq -r .kind out/story.json)" = lesson ]; then
             python3 reels/lesson_audio.py out/story.json out/music.wav
           elif [ "$(jq -r .edit out/story.json)" = story ]; then
-            ffmpeg -v error -y -i reels/music/story.m4a -ar 48000 out/music.wav
+            python3 reels/story_audio.py out/story.json out/music.wav
           else
             python3 reels/score.py out/story.json out/music.wav
           fi

@@ -25,7 +25,7 @@ const wide=[0,0,1];{const h0=shot(hook[0]),h1=shot(hook[1]);K(-30,h0,.05);K(B.ta
   if(m.key===4)K(B.answer-22,wide,0);else if(gap>34&&m.key<3)K(Math.max(prev+1,m.land-44),[c[0]*.35,c[1]*.35,mix(1,c[2],.25)],r/2);
   K(m.land-4,c,r);if(nx-m.land>30)K(Math.min(nx-16,m.land+(m.key===3?7:30)),[c[0],c[1],c[2]*1.03],r*.6);
   if(m.key===3)K(B.ask+3,wide,0)});
- K(B.why-4,keys.at(-1).slice(1,4),0);K(B.why+14,wide,0);K(B.more,wide,0);K(B.more+40,clampC(xy(MV[P-2].to),1.3),.04);K(B.total,h0,.05)}
+ K(B.why-4,keys.at(-1).slice(1,4),0);K(B.why+14,wide,0);K(B.more,wide,0);K(B.more+50,clampC(xy(MV[P-2].to),1.3),.04);K(B.total+1,h0,.05)}
 const camera=f=>{let i=0;while(i+1<keys.length-1&&f>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1],t=smooth((f-a[0])/(b[0]-a[0]));return[1,2,3,4].map(j=>mix(a[j],b[j],t))};
 // ---------- helpers
 function label(str,px,py,size,col=ivory,max=980,font='Anton',al='center',w='700'){x.textAlign=al;x.textBaseline='middle';x.fillStyle=col;x.font=(font==='Inter'?w+' ':'')+size+'px '+font;x.fillText(str,px,py,max)}
@@ -44,7 +44,6 @@ const CY=940,Q0=120;
 function board(f){
  const isHook=f<B.rewind,L=isHook?hook:fwd;let base=isHook?P-2:0,cur=null,last=null;
  if(f>=B.rewind&&f<B.start){const k=cl((f-B.rewind)/(B.card-B.rewind));base=Math.round(P*(1-k))}
- else if(f>=B.total-18){base=P-2}
  else for(const m of L){const d=m.fast?Math.min(8,Math.max(2,m.d||6)):12;if(f>=m.land){base=m.i+1;last=m}else if(f>=m.land-d){cur={...m,d};base=m.i;break}else break}
  const c=camera(f),zoomed=cl((c[2]-1)/.3),act=last&&!last.fast?last:null,dt=act?f-act.land:-99,pulse=dt>=0&&act?Math.exp(-dt/6):0,size=Q0*(c[2]+.06*pulse*zoomed),rot=c[3]+zoomed*.02*Math.sin(f*.03);
  x.save();x.beginPath();x.rect(0,330,W,1250);x.clip();x.translate(540+10*pulse*Math.cos(dt*2),CY+12*pulse*Math.sin(dt*3));x.rotate(rot);x.translate(-size*c[0],-size*c[1]);
@@ -52,7 +51,7 @@ function board(f){
  x.save();x.beginPath();x.roundRect(-size*4,-size*4,size*8,size*8,12);x.clip();x.drawImage(art,-size*4,-size*4,size*8,size*8);x.restore();
  const glow=(q,col,a)=>{const[u,v]=xy(q);x.save();x.globalAlpha=a;x.shadowBlur=34;x.shadowColor=col;rect((u-.5)*size,(v-.5)*size,size,size,2,col);x.restore()};
  const quiz=f>=B.ask&&f<B.answer-12,show=cur&&!cur.fast?cur:act;
- if(show&&!quiz&&!(f>=B.total-18)){const m=MV[show.i],t=tintOf(show),a=cur&&!cur.fast?.25*ease(show.land-14,show.land-6,f):.66;glow(m.from,t,a);glow(m.to,t,a)}
+ if(show&&!quiz){const m=MV[show.i],t=tintOf(show),a=cur&&!cur.fast?.25*ease(show.land-14,show.land-6,f):.66;glow(m.from,t,a);glow(m.to,t,a)}
  else if(last&&last.fast&&!quiz){const m=MV[last.i];x.fillStyle='rgba(240,190,78,.45)';for(const q of[m.from,m.to]){const[u,v]=xy(q);x.fillRect((u-.5)*size,(v-.5)*size,size,size)}}
  if(isHook&&f>=B.won){glow(Object.keys(POS[P]).find(q=>POS[P][q]===(flip?'w':'b')+'k'),gold,.75*ease(B.won,B.won+8,f))}
  const over=f>=B.answer&&f<B.more&&S.mate&&/#/.test(MV[Math.max(0,base-1)].san);if(over){const lk=Object.keys(POS[base]).find(q=>POS[base][q]===(flip?'w':'b')+'k');glow(lk,red,.85*ease(0,8,dt<0?9:dt))}
@@ -64,7 +63,7 @@ function board(f){
   if(castle){const a=xy(castle[0]),b=xy(castle[1]);piece(pos[castle[0]],mix(a[0],b[0],tr),mix(a[1],b[1],tr))}
   piece(pos[m.from],mix(A[0],Z[0],tr),mix(A[1],Z[1],tr)-arc*(m.p==='n'?.52:.16),1+arc*.34,cur.fast?'':tintOf(cur))}
  else for(const q in pos)piece(pos[q],...xy(q),act&&q===MV[act.i].to?1+pulse*.16:1,act&&!quiz&&q===MV[act.i].to?tintOf(act):'');
- if(act&&!quiz&&f<B.total-18){const m=MV[act.i],[u,v]=xy(m.to),t=tintOf(act);if(dt<15){x.save();x.strokeStyle=t;x.lineWidth=8*(1-dt/15);x.globalAlpha=1-dt/15;x.beginPath();x.arc(u*size,v*size,size*(.33+dt*.065),0,7);x.stroke();x.restore()}
+ if(act&&!quiz){const m=MV[act.i],[u,v]=xy(m.to),t=tintOf(act);if(dt<15){x.save();x.strokeStyle=t;x.lineWidth=8*(1-dt/15);x.globalAlpha=1-dt/15;x.beginPath();x.arc(u*size,v*size,size*(.33+dt*.065),0,7);x.stroke();x.restore()}
   if(m.x)shatter(u*size,v*size,dt,m.c==='w'?'b':'w');const b=badgeOf(act);if(b&&f<B.more)badge((u+(u>3?-.43:.43))*size,(v+(v<-3?.43:-.42))*size,size,b,t,1+pulse*.4)}
  if(f>=B.why+10&&f<B.more&&!S.mate){const to=xy(ans.to),g=eo((f-B.why-12)/12);if(base===P+1)for(const q of S.key.targets)arrowG(to,xy(q),size,gold,g)}
  if(quiz)drawChoices(x,picks,xy,size,grown);
@@ -82,7 +81,7 @@ function handle(y=1650,a=1){x.save();x.globalAlpha=a;x.drawImage(brand,382,y-30,
 function cards(f,hit){S.options.forEach((o,i)=>{const a=ease(B.ask+i*3,B.ask+i*3+8,f),h=hit&&i===S.at;if(!a)return;x.save();x.globalAlpha=a*(hit&&!h?.35:1);x.translate(210+330*i,1512+35*(1-a));if(h){x.shadowBlur=40;x.shadowColor=cyan;x.scale(1.05,1.05)}rect(-154,-75,308,150,22,h?cyan:cream);x.shadowBlur=0;rect(-154,57,308,18,[0,0,22,22],CHOICE[i]);disc(-99,-15,36,ink);disc(-99,-15,32,CHOICE[i]);label('ABC'[i],-99,-14,38,ink);label(o[0],39,-16,58,ink,175);label(o[1],0,36,28,ink,284,'Inter');x.restore()})}
 function paper(rows,a,rot,f,f0){if(a<=0)return;x.save();x.globalAlpha=a;x.fillStyle='#080e19ee';x.fillRect(0,0,W,H);x.translate(540,880);x.rotate(rot+.0004*(f-f0));const z=mix(1.14,1,eo((f-f0)/10));x.scale(z,z);x.shadowBlur=60;x.shadowColor='rgba(0,0,0,.6)';rect(-486,-320,972,640,8,'#faf4e1');x.shadowBlur=0;rect(-420,-262,840*ease(f0-2,f0+12,f),104,0,gold);for(const[s,y,z2,font]of rows)label(s,0,y,z2,ink,font==='Inter'?820:868,font||'Anton');x.restore()}
 window.draw=f=>{
- x.globalAlpha=1;x.fillStyle=bg;x.fillRect(0,0,W,H);const st=board(f),G=S.game,where=`${G.place}, ${G.year}`.toUpperCase();
+ const back=f>=B.loop;x.globalAlpha=1;x.fillStyle=bg;x.fillRect(0,0,W,H);const st=board(back?f-B.total:f),G=S.game,where=`${G.place}, ${G.year}`.toUpperCase();
  if(f<B.won){big([[S.hook[0],'ivory'],[S.hook[1],'gold']],205,f,-12,B.hits[0]-3,148);
   if(f>=B.hits[0]-2){const n=B.hits.filter(h=>f>=h).length,v=Math.round(S.deficit*Math.max(1,n)/3),h=B.hits[Math.max(0,n-1)],k=eo((f-h)/7),o=1-ease(B.won-6,B.won,f);x.save();x.globalAlpha=o;x.translate(540,235);x.scale(mix(1.4,1,k),mix(1.4,1,k));label('−'+v,-20,0,230,red);x.restore();x.save();x.globalAlpha=o;label('POINTS BEHIND',540,398,60,ivory);x.restore()}handle()}
  else if(f<B.rewind){big([['AND STILL','ivory'],['WON.','gold']],210,f,B.won,B.rewind+2,160);handle()}
@@ -98,8 +97,9 @@ window.draw=f=>{
  if(f>=B.answer-26&&f<B.answer+3){const k=ease(B.answer-26,B.answer-17,f)*(1-ease(B.answer-3,B.answer+2,f)),u=ease(B.answer-25,B.answer-3,f),dr=ease(B.answer-8,B.answer,f);x.save();x.globalAlpha=k;x.fillStyle='#09111bcc';x.fillRect(0,0,W,H);x.translate(540,880+dr*160);x.rotate(-.085);x.shadowBlur=45;x.shadowColor=cyan;rect(-700,-38,1400,76,1,cyan);x.shadowBlur=0;const w=640*k*(1+.09*u);x.drawImage(hero(u),-w/2,-w/2,w,w);x.restore()}
  if(f>=B.why-4&&f<B.more+6){const a=ease(B.why-4,B.why+6,f)*(1-ease(B.more-4,B.more+5,f));x.save();x.globalAlpha=a;label('WHY IT WORKS',540,130,34,gold,900,'Inter');label(S.key.title,540,236,112,ivory,980);label(S.solution,540,346,46,cyan,940);
   rect(60,1446,960,200,26,'#0b1019ee');const L=[...wrap(S.key.bait,'600 42px Inter',880),...wrap(S.key.text,'600 42px Inter',880)];const hgt=56,y0=1548-(L.length-1)*hgt/2;L.forEach((l,i)=>label(l,540,y0+i*hgt,42,i<wrap(S.key.bait,'600 42px Inter',880).length?gold:ivory,880,'Inter','center','600'));x.restore();handle(1706,a)}
- {const a=ease(B.more-2,B.more+6,f)*(1-ease(B.total-12,B.total-3,f)),N=S.next;if(a>0){paper([[N.label||(N.same?'LEARN THIS TACTIC':'WATCH NEXT'),-209,62],[N.name,-60,112],['FULL VIDEO ON OUR CHANNEL',46,36,'Inter'],['@ChessMateAI',160,92]],a,.035,f,B.more-2);x.save();x.globalAlpha=a*ease(B.more+14,B.more+22,f);const z=1+.015*Math.sin(f*.25);x.translate(540,1346);x.scale(z,z);rect(-400,-52,800,104,52,gold);label('Play free in ChessMate AI  ↗',0,2,46,ink,720,'Inter');x.restore()}}
- if(f>=B.total-12)big([[S.hook[0],'ivory'],[S.hook[1],'gold']],205,f,B.total-10,B.total+30,148);
+ {const a=ease(B.more-2,B.more+6,f)*(1-ease(B.loop,B.loop+8,f)),N=S.next;if(a>0){paper([[N.label||(N.same?'LEARN THIS TACTIC':'WATCH NEXT'),-209,62],[N.name,-60,112],['FULL VIDEO ON OUR CHANNEL',46,36,'Inter'],['@ChessMateAI',160,92]],a,.035,f,B.more-2);x.save();x.globalAlpha=a*ease(B.more+14,B.more+22,f);const z=1+.015*Math.sin(f*.25);x.translate(540,1346);x.scale(z,z);rect(-400,-52,800,104,52,gold);label('Play free in ChessMate AI  ↗',0,2,46,ink,720,'Inter');x.restore()}}
+ // The end runs into the beginning: "And that's how…" → "She gave away her queen."
+ if(back){big([['AND THAT’S HOW…','gold']],300,f,B.loop+4,B.total,150);handle()}
  const flash=(t,c,p=.35)=>{const d=f-t;if(d>=0&&d<9){x.save();x.globalAlpha=p*(1-d/9);x.fillStyle=c;x.fillRect(0,0,W,H);x.restore()}};
  flash(B.land,gold,.4);flash(B.take,red,.3);B.hits.forEach(h=>flash(h,red,.18));flash(B.won,gold,.3);flash(B.drop,gold,.35);flash(B.gone,red,.35);flash(B.answer,S.key.mate?gold:cyan,.4);
  return cv.toDataURL('image/jpeg',.93)};

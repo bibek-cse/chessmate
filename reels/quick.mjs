@@ -42,17 +42,23 @@ export function quickEdit(s) {
   return s;
 }
 
-// Keep the original quiz timings and YouTube metadata. Each alternative
-// starts from the untouched position, independently of the other one.
+// The puzzle Short, 25 to 33 seconds long and made to be watched twice.
+// 0–3.5 s hook: a close-up with two lines of text, then the whole board with the three options. 3.5–8.5 s the timer.
+// Then both wrong answers, the answer on the music's drop (frame 457), why it works, the longer video, and back into the first frame.
+export const BAR = 428 / 6;                       // one bar of Memory Reboot in frames. The length is a whole number of bars, so the music loops too
+const HOOKS = {
+  trap: [['THIS LOOKS SAFE.', 'IT IS A TRAP.'], ['ONE CARELESS MOVE', 'LOSES HERE.']],
+  mate: [['THIS KING', 'IS DOOMED.'], ['THIS KING', 'CANNOT ESCAPE.'], ['ONE MOVE', 'ENDS THIS GAME.']],
+  win: [['ONE MOVE', 'WINS THIS.'], ['IT LOOKS EQUAL.', 'IT IS NOT.'], ['ONE MOVE', 'CHANGES IT ALL.']] };
 export function predictionEdit(s) {
-  s.edit='predict';
-  s.t.choices=[180,220,260];
-  s.t.countdown=300;
-  s.t.lock=450;
-  s.alternatives=s.options.filter(o=>!o.answer).map((o,i)=>{
-    const land=486+124*i;
-    return {letter:o.l,line:[{...compact(o),land,note:o.first},
-      {...compact(o.ref),land:land+34,note:o.why}]};
-  });
+  s.edit = 'predict';
+  const t = { choices: [62, 80, 98], countdown: 105, lock: 255, swap: 327, trials: 415, slam: 457, reply: 513 };
+  s.line.forEach((m, i) => { m.land = i ? t.reply + 38 * (i - 1) : t.slam; });
+  t.mate = s.line.at(-1).land; t.recap = t.mate + 46;
+  t.total = Math.round(Math.ceil((t.recap + 72 + 64 + 22) / BAR) * BAR); t.loop = t.total - 22; t.more = t.loop - 64; t.end = Math.round(t.recap + (t.more - t.recap) * .6);
+  s.t = t;
+  const kind = s.trap ? 'trap' : s.line.at(-1).san.endsWith('#') && !s.game ? 'mate' : 'win', list = HOOKS[kind].filter(h => kind !== 'win' || h[0] !== 'IT LOOKS EQUAL.' || s.equal);
+  s.open = s.open || { lines: list[(s.seed || 0) % list.length], danger: kind === 'mate' };
+  s.alternatives = s.options.filter(o => !o.answer).map((o, i) => { const land = t.lock + 24 + 72 * i; return { letter: o.l, line: [{ ...compact(o), land, note: o.first }, { ...compact(o.ref), land: land + 32, note: o.why }] }; });
   return s;
 }

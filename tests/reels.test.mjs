@@ -140,7 +140,7 @@ test('prediction keeps all options visible for five seconds before explaining ea
     const story=replay(game), original=structuredClone(story);
     const s=predictionEdit(story);
     assert.deepEqual(s.yt,original.yt);
-    assert.deepEqual(s.line,original.line);
+    assert.deepEqual(s.line.map(m=>m.san),original.line.map(m=>m.san));
     assert.equal(s.t.lock-s.t.countdown,150);
     assert.ok(s.t.choices.length===3 && s.t.choices.every(f=>f+6<=s.t.countdown));
     assert.deepEqual([...s.alternatives.map(a=>a.letter),s.answer].sort(),['A','B','C']);
@@ -153,7 +153,8 @@ test('prediction keeps all options visible for five seconds before explaining ea
         prev=m.land;
       }
     }
-    assert.ok(prev<s.t.slam && s.t.slam===830 && s.t.recap>s.t.mate);
+    assert.ok(prev<s.t.slam && s.t.slam===457 && s.t.recap>s.t.mate);
+    assert.equal(s.open.lines.length,2);
   }
 });
 
@@ -178,4 +179,18 @@ test('each option is drawn as an arrow with its own colour, and letters never le
     assert.deepEqual(at, ['A', 'B', 'C']); assert.equal(new Set(CHOICE).size, 3);
     spots.forEach((p, i) => { assert.ok(p.every(v => Math.abs(v) <= 3.75)); spots.slice(i + 1).forEach(q => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > .5)); });
   }
+});
+
+import { BAR } from '../reels/quick.mjs';
+import { BEAT } from '../reels/story.mjs';
+test('Shorts last 22 to 35 seconds, hook within two seconds and end on a whole bar so that they loop', () => {
+  for (const plies of [2, 3, 5, 7, 9]) {
+    const s = replay(featured[0]); s.line = Array.from({ length: plies }, (_, i) => ({ ...s.line[i % 3] }));
+    const t = predictionEdit(s).t; assert.ok(t.total / 30 >= 22 && t.total / 30 <= 35, `${plies}: ${t.total / 30}`);
+    assert.ok(Math.abs(t.total / BAR - Math.round(t.total / BAR)) < .01);
+    assert.ok(t.recap > t.mate && t.end > t.recap && t.more > t.end && t.loop - t.more >= 60 && t.total - t.loop === 22);
+    assert.ok(t.choices[0] < 75 && t.lock - t.countdown === 150);
+  }
+  const order = [BEAT.land, BEAT.take, ...BEAT.hits, BEAT.won, BEAT.rewind, BEAT.card, BEAT.start, ...BEAT.beats, BEAT.tease, BEAT.drop, BEAT.gone, BEAT.ask, BEAT.lock, BEAT.answer, ...BEAT.next, BEAT.why, BEAT.more, BEAT.loop, BEAT.total];
+  assert.deepEqual(order, [...order].sort((a, b) => a - b)); assert.equal(BEAT.lock - BEAT.ask, 150); assert.equal(BEAT.total, 960);
 });

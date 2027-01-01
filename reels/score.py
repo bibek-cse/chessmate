@@ -7,7 +7,15 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
-Y=json.load(open(sys.argv[1]));TM=Y['t'];SL,R0,MT,RC,EN,TOT=(TM[k] for k in('slam','reply','mate','recap','end','total'))
+Y=json.load(open(sys.argv[1]));TM=Y['t'];LOOP='loop' in TM and Y.get('edit')=='predict';SH=TAIL=0
+if LOOP:
+    # The Short is a window of a longer piece whose drop is at frame 830: everything is written on that clock, then the window is cut out.
+    # The half second after the window is laid under its beginning, so that the last frame runs into the first without a seam.
+    SH,TAIL=830-TM['slam'],15
+    for k,v in TM.items():TM[k]=[x+SH for x in v] if isinstance(v,list) else v+SH
+    TM['total']+=TAIL
+    for m in Y['line']+[m for a in Y['alternatives'] for m in a['line']]:m['land']+=SH
+SL,R0,MT,RC,EN,TOT=(TM[k] for k in('slam','reply','mate','recap','end','total'))
 STYLE=Y.get('music','slowed');SR=44100;N=int(TOT/30*SR);rng=np.random.default_rng(Y['seed']);LANDS=[m['land'] for m in Y['line']]
 dry=np.zeros((N,2));wet=np.zeros((N,2))
 fr=lambda f:int(f/30*SR)
@@ -210,7 +218,8 @@ if STYLE == 'memory-reboot':
         raise ValueError('Memory Reboot clip is silent or too short')
     bed[:SR//4] *= np.linspace(0, 1, SR//4)[:, None]
     # Leave room for countdown ticks, then bring the beat back for the solution.
-    bed *= curve([(0,1),(288,1),(300,.58),(450,.58),(466,1),
+    c0,c1=(TM['countdown'],TM['lock']) if LOOP else (300,450)
+    bed *= curve([(0,1),(c0-12,1),(c0,.58),(c1,.58),(c1+16,1),
                   (SL-12,1),(SL-3,.66),(SL,1),(MT-12,1),(MT,.7),(MT+12,1),(TOT,1)])[:,None]
     music = bed * (0.8 * np.sqrt(np.mean(music**2) / np.mean(bed**2)))
 elif TR:
@@ -232,18 +241,29 @@ elif TR:
     ref=lambda y:np.sqrt((y[fr(SL):fr(EN)]**2).mean());y=seg+hall;music=y*(ref(music)/ref(y))
 # ---- effects only
 dry[:]=0;wet[:]=0
-put(whoosh(1.4),102,.35)
-for f in(180,220,260):put(whoosh(.3),f-5,.16);put(tick(1500),f,.2,0,.4)
-for i,f in enumerate(range(300,450,30)):put(tick(1300+130*i),f,.4+.06*i,0,.35);put(tick(1000),f+15,.14,0,.3)
-t=T(.7);put(np.sin(2*np.pi*880*t)*np.exp(-t*5)+.5*np.sin(2*np.pi*1760*t)*np.exp(-t*7),450,.26,0,.6)
-for f in(536,660):t=T(.45);put(np.tanh(2*np.sin(2*np.pi*98*t)+1.2*np.sin(2*np.pi*103.8*t))*np.exp(-t*5),f,.3)
-put(whoosh(.9),724,.3);put(riser((819-700)/30),700,.6,0,.35)
-for f in[486,520,610,644]+LANDS[1:-1]:put(knock(),f-.5,.8 if f>SL else .5,rng.uniform(-.2,.2),.3)
+if LOOP:                                       # the hook: two hits, then the camera flies back and the options land
+    put(boom(1.1,150,42),SH+12,.8,0,.4);put(knock(),SH+12,.9);put(crash(.9),SH+12,.3)
+    put(whoosh(.5),SH+36,.55);put(boom(.8,130,45),SH+47,.6,0,.4)
+    for f in TM['choices']:put(knock(),f,.75);put(boom(.4,120,60),f,.25)
+    put(riser(.75),TM['total']-TAIL-23,.35);put(whoosh(.45),TM['loop']-4,.3)
+else:
+    put(whoosh(1.4),102,.35)
+    for f in(180,220,260):put(whoosh(.3),f-5,.16);put(tick(1500),f,.2,0,.4)
+LK=TM['lock'] if LOOP else 450
+for i,f in enumerate(range(LK-150,LK,30)):put(tick(1300+130*i),f,.4+.06*i,0,.35);put(tick(1000),f+15,.14,0,.3)
+t=T(.7);put(np.sin(2*np.pi*880*t)*np.exp(-t*5)+.5*np.sin(2*np.pi*1760*t)*np.exp(-t*7),LK,.26,0,.6)
+TRY=[m['land'] for a in Y['alternatives'] for m in a['line']] if LOOP else [486,520,610,644]
+for f in((TRY[1]+10,TRY[3]+10) if LOOP else (536,660)):t=T(.45);put(np.tanh(2*np.sin(2*np.pi*98*t)+1.2*np.sin(2*np.pi*103.8*t))*np.exp(-t*5),f,.3)
+put(whoosh(.9),SL-46 if LOOP else 724,.3);put(riser(1.4) if LOOP else riser((819-700)/30),SL-43 if LOOP else 700,.6,0,.35)
+for f in TRY+LANDS[1:-1]:put(knock(),f-.5,.8 if f>SL else .5,rng.uniform(-.2,.2),.3)
 put(boom(3,150,34),SL,.9,0,.5);put(crash(),SL,.75,0,.5);put(knock(),SL,1.1)
 put(riser(1.2),MT-36,.4);put(knock(),MT,1.1);put(boom(3.4,160,32),MT,.85,0,.5);put(crash(3),MT,.7,0,.6);put(knock(),MT+51,.9,.2);put(knock(),MT+56,.35,.25)
 put(whoosh(.5),RC-6,.25);put(tick(1500),RC+12,.2,0,.4)
 fx=dry+np.stack([fftconvolve(wet[:,c],ir[:,c])[:N] for c in(0,1)],1)*.4
 def fin(x,name,drive):
-    x=sosfilt(butter(2,27/(SR/2),'high',output='sos'),x,axis=0);x=np.tanh(x*drive/np.percentile(abs(x),99.8));x[-int(.7*SR):]*=np.linspace(1,0,int(.7*SR))[:,None]**1.5
+    x=sosfilt(butter(2,27/(SR/2),'high',output='sos'),x,axis=0);x=np.tanh(x*drive/np.percentile(abs(x),99.8))
+    if LOOP:
+        n=int(round((TOT-TAIL-SH)/30*SR));x=x[fr(SH):];k=min(len(x)-n,int(TAIL/30*SR));r=np.linspace(0,1,k)[:,None];y=x[:n].copy();y[:k]=y[:k]*np.sqrt(r)+x[n:n+k]*np.sqrt(1-r);x=y
+    else:x[-int(.7*SR):]*=np.linspace(1,0,int(.7*SR))[:,None]**1.5
     wavfile.write(name,SR,(x/abs(x).max()*.95*32767).astype(np.int16))
 fin(fx if STYLE == 'shorts-app' else music + fx*.6, sys.argv[2], .95)
