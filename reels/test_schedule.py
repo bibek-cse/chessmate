@@ -44,6 +44,24 @@ class ScheduleTest(unittest.TestCase):
             self.assertIsNone(youtube.release(log, now, rng, scheduled=True))
         self.assertEqual(targets,set(range(7,13)))
 
+    def test_mixed_schedule(self):
+        import random
+        rng = random.Random(52)
+        log = []
+        for i in range(30):
+            start = datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)+timedelta(days=i)
+            jobs = youtube.batch(log, start)
+            self.assertIn(sum(j.startswith('lesson-') for j in jobs), (2,3))
+            self.assertIn(sum(j.startswith('short-') for j in jobs), range(7,13))
+            for j,job in enumerate(jobs):
+                kind=job.split('-')[0]
+                now=start+timedelta(minutes=20+10*j)
+                t=youtube.release(log, now, rng, scheduled=True, kind=kind)
+                self.assertTrue(now<t<start+timedelta(days=1))
+                self.assertTrue(all(abs(t-youtube.public_time(r))>=timedelta(hours=1) for r in log))
+                log.append(dict(video=str(len(log)),kind=kind,public_at=t.isoformat(),visibility='public'))
+            self.assertEqual(youtube.batch(log, now), [])
+
     def test_channel_shorts(self):
         api = MagicMock()
         owner = dict(id='channel', contentDetails=dict(relatedPlaylists=dict(uploads='playlist')))
@@ -58,6 +76,7 @@ class ScheduleTest(unittest.TestCase):
                  status=dict(privacyStatus=privacy, embeddable=embed, uploadStatus='processed'),
                  contentDetails=dict(duration=duration)) for i,(privacy,embed,title,duration) in enumerate(cases)]}
         self.assertEqual([x['id'] for x in feed(api,[{'video':'5'}])], ['0','5'])
+        self.assertEqual(feed(api,[{'video':'0','kind':'lesson'},{'video':'5','kind':'lesson'}]), [])
 
 
 if __name__ == '__main__':

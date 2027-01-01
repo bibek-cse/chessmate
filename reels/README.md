@@ -8,6 +8,23 @@ With `"edit": "quick"`, the first two moves lead into a freeze-frame question an
 
 Set `"edit": "quiz"` for the original 3D quiz renderer.
 
+## Landscape lessons
+
+The existing scheduled job also renders 2–3 landscape videos per 06:00 IST day. Set `lessons_per_day` independently of the Shorts range. Both formats share one serial queue, public release spacing, channel verification and quota cooldown. The public Shorts feed excludes lessons.
+
+Lessons rotate through openings, tactics, middlegame strategy and endgames. The picker uses unused course positions first, then themed puzzles from the app. Stockfish compares three moves at depth 16. The video uses on-screen explanations, a prediction pause, two alternative lines, a main line and a recap. The supplied Memory Reboot edit crossfades under the lesson.
+
+For a local preview after installing dependencies, run these commands from the repository root.
+
+```sh
+mkdir -p out
+echo '[]' > out/preview-log.json
+node reels/lesson.mjs out/lesson.json out/preview-log.json
+python3 reels/lesson_audio.py out/lesson.json out/lesson.wav
+node reels/render.mjs out/lesson.json out/lesson.mp4 out/lesson.wav
+python3 reels/check.py out/lesson.json out/lesson.mp4
+```
+
 ## Connect the channel once (5 minutes, on a phone)
 
 1. Open [the Google sign-in client](https://console.cloud.google.com/auth/clients/606702158512-mocj9es3er44cj5s2d661v5erduei0hs.apps.googleusercontent.com?project=chessmate-ai-519420) in the ChessMate AI project. Tap **ⓘ**, then **+ Add secret**, and copy the new `GOCSPX-…` code.

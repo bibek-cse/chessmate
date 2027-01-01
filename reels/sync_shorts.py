@@ -10,6 +10,8 @@ def feed(api, log):
     channel = owner["id"]
     uploads = owner["contentDetails"]["relatedPlaylists"]["uploads"]
     recent = api.playlistItems().list(part="contentDetails", playlistId=uploads, maxResults=50).execute()
+    lessons = {r["video"] for r in log if r.get("kind") == "lesson"}
+    log = [r for r in log if r["video"] not in lessons]
     tracked = {row["video"] for row in log}
     ids = list(dict.fromkeys([x["contentDetails"]["videoId"] for x in recent.get("items", [])]
                             + [row["video"] for row in reversed(log)]))[:100]
@@ -17,6 +19,8 @@ def feed(api, log):
     for i in range(0, len(ids), 50):
         result = api.videos().list(part="snippet,status,contentDetails", id=",".join(ids[i:i+50])).execute()
         for video in result.get("items", []):
+            if video["id"] in lessons:
+                continue
             s, state = video["snippet"], video["status"]
             # Include Shorts uploaded from the YouTube app as well as automated reels.
             if video["id"] not in tracked:

@@ -82,12 +82,24 @@ def public_time(row):
     return datetime.fromisoformat(value) if value else None
 
 
-def remaining(log, now=None):
+def remaining(log, now=None, kind="short"):
     start = cycle(now or datetime.now(timezone.utc))
     target = count(random.Random(HANDLE + start.date().isoformat()))
-    done = {row["video"] for row in log if row.get("video")
+    if kind == "lesson":
+        target = random.Random("lessons:" + HANDLE + start.date().isoformat()).randint(*CFG["lessons_per_day"])
+    done = {row["video"] for row in log if row.get("video") and row.get("kind", "short") == kind
             and (t := public_time(row)) and start <= t < start + timedelta(days=1)}
     return max(0, target - len(done))
+
+
+def batch(log, now=None):
+    """One serial queue so both formats share the same upload log and cooldown."""
+    now = now or datetime.now(timezone.utc)
+    shorts, lessons = (remaining(log, now, k) for k in ("short", "lesson"))
+    jobs = [f"short-{i+1}" for i in range(shorts)]
+    for i in reversed(range(lessons)):
+        jobs.insert(i*shorts//lessons, f"lesson-{i+1}")
+    return jobs
 
 
 # ---------- sign-in ----------
@@ -201,7 +213,7 @@ def brand():
 
 
 # ---------- upload ----------
-def release(log, now=None, rnd=random, scheduled=False):
+def release(log, now=None, rnd=random, scheduled=False, kind="short"):
     """Spread remaining releases across available slots without crowding the next reset."""
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     apart = timedelta(minutes=CFG["minutes_apart"])
@@ -209,9 +221,11 @@ def release(log, now=None, rnd=random, scheduled=False):
     start = cycle(now)
     for day in range(1 if scheduled else 8):
         base = start + timedelta(days=day)
-        need = remaining(log, base)
+        need = remaining(log, base, kind)
         if scheduled and not need:
             return None
+        if scheduled:
+            need += remaining(log, base, "short" if kind == "lesson" else "lesson")
         midnight = base.replace(hour=0, minute=0)
         earliest = now + timedelta(minutes=30)
         slots = []
@@ -271,7 +285,7 @@ def upload(story_file, video, visibility=""):
     if vid:
         print("Already on the channel:", vid)
     else:
-        when = release(log, scheduled=scheduled) if visibility == "public" else None
+        when = release(log, scheduled=scheduled, kind=story.get("kind","short")) if visibility == "public" else None
         if scheduled and visibility == "public" and not when:
             print("No further releases available in this publishing day.")
             return
@@ -285,9 +299,10 @@ def upload(story_file, video, visibility=""):
                 return
             raise
     if all(x["id"] != story["id"] for x in log):
-        log.append({"id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
+        log.append({"kind": story.get("kind","short"), "topic": story.get("topic"), "id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
         save_log(log, "Reel " + story["id"])
-    done = f"https://youtube.com/shorts/{vid}" + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")
+    url = "https://youtube.com/watch?v=" if story.get("kind") == "lesson" else "https://youtube.com/shorts/"
+    done = url + vid + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")
     print(done)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(f"## {story['yt']['title']}\n\n{done}\n")
@@ -305,13 +320,17 @@ if __name__ == "__main__":
         raw = read_branch(LOG, "log.json")
         if not raw:
             stop("Upload history unavailable. Refusing to schedule a duplicate batch.")
-        print(json.dumps(list(range(1, remaining(json.loads(raw)) + 1))))
+        print(json.dumps(batch(json.loads(raw))))
     elif cmd == "count":
         print(json.dumps(list(range(1, count() + 1))))
     elif cmd == "room":
         sys.exit(0 if room() else 1)
     elif cmd == "log":
-        print(json.dumps(load_log()))
+        raw = read_branch(LOG, "log.json")
+        if not raw and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+            stop("Upload history unavailable")
+        rows = json.loads(raw or b"[]")
+        print(json.dumps(rows if "all" in sys.argv[2:] else [r for r in rows if r.get("kind") != "lesson"]))
     elif cmd == "upload":
         upload(*sys.argv[2:5])
     else:

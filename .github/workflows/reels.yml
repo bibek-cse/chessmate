@@ -1,5 +1,5 @@
 name: Chess reel
-# Every day, 7 to 12 times: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
+# Daily 7–12 Shorts and 2–3 landscape lessons: pick a new puzzle, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
   # Recheck the same daily target at 06:07, 10:07, 14:07, 18:07, 22:07 and 02:07 IST.
@@ -57,19 +57,32 @@ jobs:
         if: steps.room.outputs.ok
       - run: npm ci --prefix reels --no-audit --no-fund
         if: steps.room.outputs.ok
-      - name: Pick a new puzzle
+      - name: Select a new lesson or puzzle
         if: steps.room.outputs.ok
         env:
           PUZZLE: "${{ inputs.puzzle }}"
           SHORTS_APP: "${{ inputs.post == 'no, export for Shorts Add sound' }}"
-        run: mkdir -p out && python3 reels/youtube.py log > out/log.json && node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
+          JOB: "${{ matrix.n }}"
+        run: |
+          mkdir -p out
+          if [[ "$JOB" == lesson-* ]]; then
+            python3 reels/youtube.py log all > out/log.json
+            node reels/lesson.mjs out/story.json out/log.json
+          else
+            python3 reels/youtube.py log > out/log.json
+            node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
+          fi
       - name: Write the music
         if: steps.room.outputs.ok
         run: |
           if [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.post }}" = public ]; then
             test "$(jq -r .music reels/config.json)" != memory-reboot || test "$(jq -r .music out/story.json)" = memory-reboot || { echo "::error::Default music missing"; exit 1; }
           fi
-          python3 reels/score.py out/story.json out/music.wav
+          if [ "$(jq -r .kind out/story.json)" = lesson ]; then
+            python3 reels/lesson_audio.py out/story.json out/music.wav
+          else
+            python3 reels/score.py out/story.json out/music.wav
+          fi
       - name: Film the reel
         if: steps.room.outputs.ok
         run: node reels/render.mjs out/story.json out/reel.mp4 out/music.wav
