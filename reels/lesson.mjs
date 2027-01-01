@@ -85,7 +85,7 @@ export async function study(fish, p) {
   const rnd = seeded('lesson' + p.id), at = Math.floor(rnd() * 3), options = two.map(w => ({ ...w })); options.splice(at, 0, { m: line[0].m, answer: true });
   // Did the other side have a much better reply than the one in the line?
   let better = null; if (line.length > 1) { const x = new Chess(fen); x.move(line[0].m.san); const b = await fish.go(x.fen(), '', 15), q = await fish.go(x.fen(), line[1].m.lan, 15); if (b && q && score(b) - score(q) >= 200) { const m = x.move(b.pv[0]); better = { m, still: -score(b) }; } }
-  return { id: p.id, rating: p.rating, themes: p.themes, better, trap: p.trap, fen, side, line, options, at, mate: line.at(-1).mate, rnd };
+  return { id: p.id, rating: p.rating, themes: p.themes, better, forced: best.mate > 0 && best.mate <= (line.length + 1) / 2 && line.at(-1).mate, trap: p.trap, fen, side, line, options, at, mate: line.at(-1).mate, rnd };
 }
 
 // ---------- narration for one move of the solution ----------
@@ -116,10 +116,10 @@ const A = (q, col) => ['a', q.from, q.to, col];
 // One question: ten seconds to choose, the wrong answers played out, then the solution. Also used by analysis.mjs, which passes its own words in o.
 export function ask(out, s, test, pick, o = {}) {
     s.pos = [new Chess(s.fen)]; for (const { m } of s.line) { const n = new Chess(s.pos.at(-1).fen()); n.move(m.san); s.pos.push(n); }
-    const S = SIDE[s.side], cards = s.options.map(o => [o.m.san.replace('#', '+'), label(o.m)]), flip = s.side === 'b' ? 1 : 0, sub = S.toUpperCase() + ' TO MOVE';
+    const S = SIDE[s.side], plainly = s.options.map(o => label(o.m)), cards = s.options.map((o, i) => [o.m.san.replace('#', '+'), new Set(plainly).size === 3 ? plainly[i] : `${cap1(NAME[o.m.piece])} ${o.m.captured ? 'takes' : 'to'} ${o.m.to}`]), flip = s.side === 'b' ? 1 : 0, sub = S.toUpperCase() + ' TO MOVE';
     const board = new Chess(s.fen), men = col => board.board().flat().filter(p => p && p.color === col && !'pk'.includes(p.type)).map(p => p.type).sort((x, y) => VAL[y] - VAL[x]).join('');
     const sum = t => [...t].reduce((n, x) => n + VAL[x], 0) + 0, mine = men(s.side), his = men(other(s.side)), gap = sum(his) - sum(mine);
-    const goal = s.mate && !s.better ? 'FIND THE MOVE THAT FORCES MATE' : 'FIND THE WINNING MOVE', P = (n, o = {}) => ({ k: test ? 'YOUR TEST' : 'FIND THE MOVE', t: goal, s: sub, cards, show: n, ...o });
+    const goal = s.forced ? 'FIND THE MOVE THAT FORCES MATE' : 'FIND THE WINNING MOVE', P = (n, o = {}) => ({ k: test ? 'YOUR TEST' : 'FIND THE MOVE', t: goal, s: sub, cards, show: n, ...o });
     const mat = Math.max(mine.length, his.length) <= 4 && gap >= 3 ? [['WHITE', men('w'), 'w'], ['BLACK', men('b'), 'b']] : undefined;
     const fact = board.isCheck() ? `The ${S.toLowerCase()} king is in check.` : gap >= 3 ? `${S} is behind in material.` : s.mate ? `Take a good look at the ${SIDE[other(s.side)].toLowerCase()} king.` : 'Look at every check and every capture.';
     const first = test ? { ch: 'Your test', card: ['YOUR TEST', 'SAME TACTIC', 'NEW POSITION', `${S.toUpperCase()} TO MOVE`], sfx: 'whoosh', lead: .15, say: pick([`Now it's your test. Same tactic, new position, and you play ${S}.`, `Time to test yourself. The tactic is the same, the position is new. You play ${S}.`]) }
