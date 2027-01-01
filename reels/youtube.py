@@ -4,7 +4,7 @@
     python3 reels/youtube.py count              how many reels to make today, for the workflow
     python3 reels/youtube.py room               exit code 0 unless YouTube's daily upload limit was reached in the last 12 hours
     python3 reels/youtube.py ready              exit code 0 when a channel is connected
-    python3 reels/youtube.py upload out/story.json out/reel.mp4 [private|unlisted|public]
+    python3 reels/youtube.py upload out/story.json out/reel.mp4 [private|unlisted|public|now]   public waits for the next free slot, now does not
 The sign-in is stored encrypted on the yt-login branch. It is useless without the YT_CLIENT_SECRET repository secret."""
 import base64, hashlib, json, os, random, subprocess, sys, tempfile, time
 from datetime import datetime, timedelta, timezone
@@ -287,8 +287,10 @@ def upload(story_file, video, visibility=""):
     story, visibility = json.loads(Path(story_file).read_text()), visibility or CFG["visibility"]
     if story.get("music") == "shorts-app":
         stop("Effects-only export: choose Add sound in the YouTube Shorts app before posting.")
+    at_once = visibility == "now"
+    visibility = "public" if at_once else visibility
     if visibility not in ("private", "unlisted", "public"):
-        stop("Visibility must be private, unlisted or public")
+        stop("Visibility must be private, unlisted, public or now")
     scheduled = DAILY
     raw = read_branch(LOG, "log.json")
     if scheduled and not raw:
@@ -299,7 +301,7 @@ def upload(story_file, video, visibility=""):
     if vid:
         print("Already on the channel:", vid)
     else:
-        when = release(log, scheduled=scheduled, kind=story.get("kind","short")) if visibility == "public" else None
+        when = release(log, scheduled=scheduled, kind=story.get("kind","short")) if visibility == "public" and not at_once else None
         if scheduled and visibility == "public" and not when:
             print("No further releases available in this publishing day.")
             return
