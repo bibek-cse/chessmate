@@ -41,7 +41,7 @@ def narrator():
 
 def timing(story, say):
     """Each line starts when the one before has been spoken."""
-    t, voices = .4, []
+    t, voices = (.15 if story["events"][0].get("p", {}).get("hook") else .4), []
     for e in story["events"]:
         t += e.pop("lead", 0) or 0
         e["t"] = round(t, 3)
@@ -54,6 +54,7 @@ def timing(story, say):
             voices.append((t+wait, a))
             t += wait + len(a)/SR + .3
         t += e.pop("after", 0) or 0
+    story["loops"] = bool(story["events"][-1].get("loop"))
     story["t"]["total"] = round((t+.3)*story["fps"])
     return voices
 
@@ -136,12 +137,18 @@ def main(plan, out):
     clip, want = HERE/"music"/"memory-reboot.ogg", json.loads((HERE/"config.json").read_text())["music"]
     reveal = next(b["t"]+.55 for a, b in zip(ev, ev[1:]) if a.get("hero"))
     if want == "memory-reboot" and clip.exists():
-        music, story["music"], credit = clip_bed(clip, n, reveal), want, "Music: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz."
+        music, story["music"], credit = clip_bed(clip, n+SR, reveal), want, "Music: Memory Reboot (Ultra slowed & reverb) — edit by 1ofDkindz."
     else:
-        music, story["music"], credit = score(n), "original", "Original music by ChessMate AI."
+        music, story["music"], credit = score(n+SR), "original", "Original music by ChessMate AI."
+    # The music that would follow the last frame is laid under the first second, so a replay has no seam.
+    if story["loops"]:
+        r = np.linspace(0, 1, SR)[:, None]; music[:SR] = music[:SR]*np.sqrt(r)+music[n:n+SR]*np.sqrt(1-r)
+    music = music[:n]
     voice = flt(voice, 70, "high"); talk = np.clip(sosfilt(butter(1, 3/(SR/2), output="sos"), abs(voice))/.03, 0, 1)
     voice *= .16/np.sqrt(np.mean(voice[abs(voice) > .01]**2)); music *= .075/np.sqrt(np.mean(music**2)); music *= (1-.58*talk)[:, None]
-    f = np.ones(n); f[:SR] = np.linspace(0, 1, SR); f[-2*SR:] = np.linspace(1, 0, 2*SR)
+    f = np.ones(n)
+    if not story["loops"]:
+        f[:SR] = np.linspace(0, 1, SR); f[-2*SR:] = np.linspace(1, 0, 2*SR)
     mix = music*.85*f[:, None]+effects(ev, n)*.55+voice[:, None]
     wavfile.write(out, SR, (np.tanh(mix*.6)*31000).astype(np.int16))
     marks = [(0 if i == 0 else int(e["t"]), e["ch"]) for i, e in enumerate(e for e in ev if "ch" in e)]

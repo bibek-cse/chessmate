@@ -2,7 +2,7 @@
 
 Every day GitHub targets 7 to 12 new puzzle reels (1080 × 1920, about 42–50 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
 
-The default `"edit": "predict"` introduces the game, shows the full position and presents three choices. The five-second timer runs from 10 to 15 seconds. Both alternatives play from the original position. The rotating piece leads into the answer on the music drop, then the continuation and a wide recap explain the idea.
+The default `"edit": "predict"` is 25 to 33 seconds long. It opens on a close-up of the king with two lines of big text, flies back to the whole board and lands the three options, so there is something new to see about every second. The five-second timer runs from 3.5 to 8.5 seconds. Both wrong answers follow, then the answer on the music drop, why it works and the longer video to watch. The last second goes back to the first picture with the words "And that's why…", and the music ends on a whole bar, so a replay runs on without a seam. Longer videos open with the best moment of the game before the title card and end the same way. `check.py` refuses a video whose last picture does not run into its first.
 
 With `"edit": "quick"`, the first two moves lead into a freeze-frame question and a rotating 3D piece. The solution lands at 7.4 seconds on the Memory Reboot drop. When the preceding game moves are unavailable or unsupported, the edit labels a hypothetical line and resets the board. A short explanation and ChessMate AI invitation close the clip.
 
@@ -23,7 +23,7 @@ Between 06:00 IST and the next 06:00 IST the job publishes 7–12 videos in all 
 - Games come from `stories.json` (collected from the public databases at [rozim/ChessData](https://github.com/rozim/ChessData)), and every third analysis looks for a newly played game on Lichess. Each game is analysed once.
 - Openings and traps are in `openings.mjs`. Stockfish checks every position again before it is used.
 - **Make one now:** Actions → Chess reel → Run workflow. Type `analysis`, `fresh`, `opening`, `italian`, `fork` or `any` under *lesson*, or `any` or a YouTube video id under *short_for*.
-- **Sound of story Shorts:** `music/story.m4a` comes from an earlier Short on this channel. The picture follows its beats (`BEAT` in `story.mjs`). YouTube may recognise the music, so look at the Restrictions column in YouTube Studio now and then.
+- **Sound of story Shorts:** `music/story.m4a` comes from an earlier Short on this channel. `story_audio.py` uses its first 32 seconds, where the music returns to its own beginning. The picture follows its beats (`BEAT` in `story.mjs`). YouTube may recognise the music, so look at the Restrictions column in YouTube Studio now and then.
 - **A link that can be tapped:** links in a Shorts description cannot. Open the Short in YouTube Studio and set *Related video*.
 
 ## 16:9 lessons

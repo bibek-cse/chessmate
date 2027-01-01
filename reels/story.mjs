@@ -9,8 +9,9 @@ import { Fish, seeded } from './pick.mjs';
 import { wrongs } from './lesson.mjs';
 import { get, valid } from './recent.mjs';
 
-// Frames at 30 per second where the soundtrack hits.
-export const BEAT = { land: 14, take: 43, hits: [59, 72, 86], won: 98, rewind: 136, card: 176, start: 240, beats: [330, 405, 480, 545], tease: 640, drop: 720, gone: 784, ask: 795, lock: 945, answer: 960, next: [1000, 1036], why: 1062, more: 1150, total: 1240 };
+// Frames at 30 per second where the soundtrack hits. After exactly 32 seconds (frame 960) the music sounds like its own beginning again,
+// so the video ends there and loops. The big drop at frame 721 is the answer.
+export const BEAT = { land: 14, take: 43, hits: [59, 72, 86], won: 98, rewind: 136, card: 160, start: 215, beats: [292, 338, 385], tease: 415, drop: 480, gone: 535, ask: 546, lock: 696, answer: 721, next: [752, 780], why: 804, more: 880, loop: 938, total: 960 };
 const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }, VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const SIDE = { w: 'White', b: 'Black' }, other = s => s === 'w' ? 'b' : 'w', up = s => s.toUpperCase();
 const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
@@ -86,7 +87,7 @@ export async function plan(fish, g, log = [], parent = null) {
   // A recapture is measured from before the exchange began.
   const swing = i => r.points[Math.min(i + 2, P)] - r.points[i && r.list[i - 1].captured && r.list[i - 1].to === r.list[i].to ? i - 1 : i];
   const worth = i => { const m = r.list[i], d = swing(i); return (m.captured ? (Math.abs(d) >= 2 && (d > 0) === (m.color === side) ? VAL[m.captured] * (d < 0 ? 2 : 1.4) : i && r.list[i - 1].captured ? 0 : .8) : 0) + (/\+/.test(m.san) ? 1.2 : 0) + (/O-O/.test(m.san) ? .9 : 0) + i / r.list.length * .6; };
-  const main = [...Array(Math.max(0, P - 4)).keys()].filter(i => i >= 4).sort((x, y) => worth(y) - worth(x)).slice(0, 4).sort((x, y) => x - y);
+  const main = [...Array(Math.max(0, P - 4)).keys()].filter(i => i >= 4).sort((x, y) => worth(y) - worth(x)).slice(0, B.beats.length).sort((x, y) => x - y);
   const slots = B.beats.slice(-main.length); let done = 0, from = B.start;
   const run = (to, land, dur = 12) => { const n = to - done; for (let k = 0; k < n; k++) forward.push({ i: done + k, land: Math.round(from + (land - dur - from) * (k + 1) / (n + .0001)), fast: 1 }); done = to; };
   const line = (a, z, lines, sub = '', o = {}) => text.push({ a, z, lines, sub, ...o });

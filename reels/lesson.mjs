@@ -113,6 +113,8 @@ export function tell(s, i, pick) {
 }
 
 const A = (q, col) => ['a', q.from, q.to, col];
+// The last second and a half: back to the first picture, with words that lead into the first sentence. A replay then runs on without a seam.
+export const again = (out, say, words) => ({ loop: 1, fen: out[0].fen, flip: out[0].flip, ev: '', cp: out[0].cp == null ? undefined : 0, say, p: { hook: words, lead: 1 }, marks: [], clean: 1, wide: 1 });
 // One question: ten seconds to choose, the wrong answers played out, then the solution. Also used by analysis.mjs, which passes its own words in o.
 export function ask(out, s, test, pick, o = {}) {
     s.pos = [new Chess(s.fen)]; for (const { m } of s.line) { const n = new Chess(s.pos.at(-1).fen()); n.move(m.san); s.pos.push(n); }
@@ -122,10 +124,13 @@ export function ask(out, s, test, pick, o = {}) {
     const goal = s.forced ? 'FIND THE MOVE THAT FORCES MATE' : 'FIND THE WINNING MOVE', P = (n, o = {}) => ({ k: test ? 'YOUR TEST' : 'FIND THE MOVE', t: goal, s: sub, cards, show: n, ...o });
     const mat = Math.max(mine.length, his.length) <= 4 && gap >= 3 ? [['WHITE', men('w'), 'w'], ['BLACK', men('b'), 'b']] : undefined;
     const fact = board.isCheck() ? `The ${S.toLowerCase()} king is in check.` : gap >= 3 ? `${S} is behind in material.` : s.mate ? `Take a good look at the ${SIDE[other(s.side)].toLowerCase()} king.` : 'Look at every check and every capture.';
+    const hook = pick([['One move wins this game. Can you find it in ten seconds?', ['ONE MOVE', 'WINS THIS', 'GAME.']], ['Only one move works here. You get ten seconds to find it.', ['ONLY ONE', 'MOVE WORKS', 'HERE.']]]);
     const first = test ? { ch: 'Your test', card: ['YOUR TEST', 'SAME TACTIC', 'NEW POSITION', `${S.toUpperCase()} TO MOVE`], sfx: 'whoosh', lead: .15, say: pick([`Now it's your test. Same tactic, new position, and you play ${S}.`, `Time to test yourself. The tactic is the same, the position is new. You play ${S}.`]) }
       : { ch: 'The challenge', card: ['CHESS LESSON', ...pick([['FIND THE', '10 SECONDS', 'WINNING MOVE'], ['CAN YOU', 'IN 10 SECONDS', 'SEE THE MOVE?'], ['WHAT WOULD', '10 SECONDS TO DECIDE', 'YOU PLAY?']])], say: pick(['One move wins this game. Can you find it in ten seconds?', 'Here is a position with one winning idea. You get ten seconds to find it.', 'What would you play here? You have ten seconds to find the winning move.']) };
     const K = test ? 'YOUR TEST' : o.k || 'CHESS LESSON';
-    out.push({ ...(o.first || first), ...(o.keep ? {} : { fen: s.fen, flip, ev: '' }), p: { k: K, t: goal, s: sub }, marks: [], wide: 1, after: .3, thumb: test ? 0 : 1 });
+    // The very first seconds: no title card, straight into the position, with the king in danger.
+    if (!test && !o.first) out.push({ ch: 'The challenge', fen: s.fen, flip, ev: '', say: hook[0], p: { hook: hook[1] }, marks: [['s', king(board, other(s.side)), 'red']], z: 1.5, after: .2, thumb: 1, sfx: 'big' });
+    else out.push({ ...(o.first || first), ...(o.keep ? {} : { fen: s.fen, flip, ev: '' }), p: { k: K, t: goal, s: sub }, marks: [], wide: 1, after: .3, thumb: test ? 0 : 1 });
     out.push({ say: `It's ${S} to move. ${fact}`, p: { k: K, t: gap >= 3 && !board.isCheck() ? `${S.toUpperCase()} IS BEHIND` : sub, s: gap >= 3 && !board.isCheck() ? sub : undefined, mat, d: mat ? undefined : fact }, marks: s.mate || board.isCheck() ? [['s', king(board, board.isCheck() ? s.side : other(s.side)), 'cyan']] : [], wide: 1 });
     s.options.forEach((o, i) => out.push({ say: `${['Is it A:', 'B:', 'Or C:'][i]} ${spoken(o.m)}${ending(o.m.san.replace('#', '+'))}?`, p: P(i + 1), marks: [], pick: arrows, show: i + 1, wide: 1 }));
     out.push({ say: test ? 'Ten seconds. Go!' : pick(['You have ten seconds. Pause the video if you want longer.', 'Ten seconds on the clock. Pause if you need more time.']), p: P(3), marks: [], pick: arrows, show: 3, wide: 1 });
@@ -158,7 +163,9 @@ export function ask(out, s, test, pick, o = {}) {
 function walk(out, M, s, test) {
   const t = s.trap, line = t.line.split(' ').slice(0, t.at), c = new Chess(), flip = s.side === 'b' ? 1 : 0, start = c.fen(), Name = M.name.toUpperCase();
   if (!test) {
-    const f = M.open.side === 'b' ? 1 : 0;
+    const f = M.open.side === 'b' ? 1 : 0, q = new Chess(); line.slice(0, -1).forEach(m => q.move(m)); const pre = q.fen(), slip = q.move(line.at(-1));
+    out.push({ ch: 'Would you play this?', fen: pre, flip, ev: '', mv: slip.lan, san: slip.san, tn: 'red', bd: '?', flash: 1, sfx: 'big', say: 'This looks like a normal move.', p: { hook: ['A NORMAL', 'MOVE?'] }, marks: [], after: .1 });
+    out.push({ say: 'It is a terrible mistake. And it happens all the time.'.replace(' And it happens all the time.', ' Do you see why?'), p: { hook: ['NO. IT IS', 'A TERRIBLE', 'MISTAKE.'] }, marks: [['s', slip.to, 'red']], sfx: 'big', after: .2 });
     out.push({ ch: 'The opening', fen: start, flip: f, ev: '', card: ['OPENING LESSON', ...(Name.length > 17 ? ['LEARN THE IDEAS', 'AND THE TRAPS', Name] : [Name, 'THE IDEA, THE TRAP, AND YOUR TEST', 'WATCH CLOSELY'])], say: `This is the ${M.name}. Here is the idea, and the traps you should know.`.replace('the Gambits', 'the gambits').replace('This is the gambits', 'These are the gambits').replace('the King’s', 'the King’s'), p: { k: 'OPENING LESSON', t: Name }, marks: [], wide: 1, after: .3 });
     M.open.moves.forEach(([san, say, d], i) => { const m = c.move(san); out.push({ mv: m.from + m.to, san, say: `${cap1(spoken(m))}. ${say}`, p: { k: 'THE OPENING', t: `${Math.floor(i / 2) + 1}${i % 2 ? '...' : '.'} ${san}`, d, line: M.open.moves.map(x => x[0]), n: i + 1 }, marks: [], after: .15 }); });
     out.push({ ch: 'The idea', say: M.say, p: { k: 'THE KEY IDEA', t: M.big, d: M.d }, marks: [], clean: 1, wide: 1, after: .4 });
@@ -183,6 +190,7 @@ function cues(a, b, motif, pick) {
   out.push({ ch: 'Remember this', say: (M.open ? 'Keep these three things in mind, and these traps will work for you, not against you.' : `So that was the ${M.name}. Keep the three signs in mind.`).replace(/the (Anastasia)/, '$1'), p: { k: 'REMEMBER', t: M.big, list: signs, n: 3, stag: 1 }, marks: [], clean: 1, wide: 1, after: 2.2 });
   out.push({ say: 'Did you find both answers? Tell me your score in the comments: zero, one, or two out of two.', p: { k: 'YOUR SCORE', t: '0, 1 OR 2 OUT OF 2?', s: 'WRITE IT IN THE COMMENTS' }, marks: [], clean: 1, wide: 1, after: .2 });
   out.push({ end: 1, say: 'You can practise positions like this for free in Chess Mate A.I. The link is in the description. Subscribe, and I\'ll see you in the next lesson.', p: { end: 1 }, after: 1.8 });
+  out.push(again(out, 'So remember.', ['SO', 'REMEMBER…']));
   return out;
 }
 
