@@ -97,8 +97,7 @@ def batch(log, now=None):
     """One serial queue so both formats share the same upload log and cooldown."""
     now = now or datetime.now(timezone.utc)
     shorts, lessons = (remaining(log, now, k) for k in ("short", "lesson"))
-    share = CFG.get("story_share", 0)                      # the rest stay puzzles, so the channel keeps some variety
-    jobs = [f"{'story' if int((i+1)*share+.5) > int(i*share+.5) else 'short'}-{i+1}" for i in range(shorts)]
+    jobs = [f"short-{i+1}" for i in range(shorts)]          # each video comes first, then the Shorts that point to it
     for i in reversed(range(lessons)):
         jobs.insert(i*shorts//lessons, f"lesson-{i+1}")
     return jobs
@@ -215,8 +214,9 @@ def brand():
 
 
 # ---------- upload ----------
-def release(log, now=None, rnd=random, scheduled=False, kind="short"):
-    """Spread remaining releases across available slots without crowding the next reset."""
+def release(log, now=None, rnd=random, scheduled=False, kind="short", after=None):
+    """Spread remaining releases across available slots without crowding the next reset.
+    after: when the video a Short points to goes public. The Short never comes out before it."""
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     apart = timedelta(minutes=CFG["minutes_apart"])
     taken = sorted(t for row in log if (t := public_time(row)) and t > now-apart)
@@ -234,13 +234,15 @@ def release(log, now=None, rnd=random, scheduled=False, kind="short"):
         for a, b in CFG["release_windows_utc"]:
             for m in range(minutes(a), minutes(b)+1):
                 t = midnight + timedelta(minutes=m)
-                if t <= earliest or (slots and t-slots[-1] < apart):
+                if t <= earliest or (after and t < after+apart) or (slots and t-slots[-1] < apart):
                     continue
                 if all(abs(t-x) >= apart for x in taken):
                     slots.append(t)
         if slots:
             if not scheduled:
                 return rnd.choice(slots)
+            if kind == "lesson":                          # videos go first, so that their Shorts can follow the same day
+                return slots[0]
             # Reserve space for later renders, picking from the first share of free slots.
             return rnd.choice(slots[:max(1, len(slots)//need)])
     if scheduled:
@@ -301,7 +303,8 @@ def upload(story_file, video, visibility=""):
     if vid:
         print("Already on the channel:", vid)
     else:
-        when = release(log, scheduled=scheduled, kind=story.get("kind","short")) if visibility == "public" and not at_once else None
+        parent = next((r for r in log if r.get("video") and r["video"] == (story.get("next") or {}).get("video")), None)
+        when = release(log, scheduled=scheduled, kind=story.get("kind","short"), after=parent and public_time(parent)) if visibility == "public" and not at_once else None
         if scheduled and visibility == "public" and not when:
             print("No further releases available in this publishing day.")
             return
@@ -317,7 +320,7 @@ def upload(story_file, video, visibility=""):
     if story.get("kind") == "lesson":
         thumbnail(api, vid, Path(video).with_suffix(".jpg"))
     if all(x["id"] != story["id"] for x in log):
-        log.append({"kind": story.get("kind","short"), "edit": story.get("edit"), "topic": story.get("topic"), "id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
+        log.append({"kind": story.get("kind","short"), "edit": story.get("edit"), "topic": story.get("topic"), **({"parent": story["next"]["video"]} if story.get("next") else {}), **({"name": story["name"], "record": story["record"]} if story.get("edit") == "analysis" else {}), "id": story["id"], "title": story["yt"]["title"], "video": vid, "visibility": visibility, "music": story.get("music"), "look": story.get("look"), "pieceSet": story.get("pieceSet"), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"public_at": when.isoformat(timespec="seconds")} if when else {})})
         save_log(log, "Reel " + story["id"])
     url = "https://youtube.com/watch?v=" if story.get("kind") == "lesson" else "https://youtube.com/shorts/"
     done = url + vid + (f" goes public at {when:%d %b %H:%M} UTC" if when else f" ({visibility})")

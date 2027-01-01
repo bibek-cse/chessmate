@@ -1,5 +1,5 @@
 name: Chess reel
-# Daily 7–12 Shorts (mostly stories) and 2–3 landscape lessons: pick a new game, film it, add music and post it to YouTube. Settings: reels/config.json.
+# Daily 3–4 longer videos (game analyses and lessons) and 7–12 Shorts that each point to one of them: pick a new game, film it, add music and post it to YouTube. Settings: reels/config.json.
 # By hand: Actions → Chess reel → Run workflow. The finished video is also kept on the run's page for 30 days.
 on:
   # GitHub skips many scheduled runs, so this asks twice an hour. A run only fills what is still missing from
@@ -15,11 +15,11 @@ on:
       puzzle:
         description: "Puzzle id (empty = the next new one)"
         default: ""
-      story:
-        description: "Make a story Short instead: any, fresh (from a tournament just played) or a story id"
+      short_for:
+        description: "Make a Short for a longer video: any, or its YouTube video id"
         default: ""
       lesson:
-        description: "Make a 16:9 lesson instead: a tactic such as fork, or any"
+        description: "Make a longer 16:9 video instead: any, analysis, fresh, opening, italian, fork..."
         default: ""
 permissions: {contents: write, actions: write}
 concurrency: {group: chess-reel}
@@ -37,9 +37,9 @@ jobs:
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reels.yml/enable" || true
       - id: go
         name: Is the channel connected?
-        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", LESSON: "${{ inputs.lesson }}", STORY: "${{ inputs.story }}"}
+        env: {YT_CLIENT_SECRET: "${{ secrets.YT_CLIENT_SECRET }}", LESSON: "${{ inputs.lesson }}", SHORT_FOR: "${{ inputs.short_for }}"}
         run: |
-          if [ "$DAILY" != true ]; then if [ -n "$LESSON" ]; then echo 'runs=["lesson-1"]'; elif [ -n "$STORY" ]; then echo 'runs=["story-1"]'; else echo 'runs=["short-1"]'; fi >> "$GITHUB_OUTPUT"
+          if [ "$DAILY" != true ]; then if [ -n "$LESSON" ]; then echo 'runs=["lesson-1"]'; else echo 'runs=["short-1"]'; fi >> "$GITHUB_OUTPUT"
           elif python3 reels/youtube.py ready; then runs=$(python3 reels/youtube.py remaining); echo "runs=$runs" >> "$GITHUB_OUTPUT"
           else echo "::notice::YouTube is not connected yet, so there is no daily reel. See reels/README.md."; echo 'runs=[]' >> "$GITHUB_OUTPUT"; fi
   reel:
@@ -76,21 +76,20 @@ jobs:
           SHORTS_APP: "${{ inputs.post == 'no, export for Shorts Add sound' }}"
           JOB: "${{ matrix.n }}"
           LESSON: "${{ inputs.lesson }}"
-          STORY: "${{ inputs.story }}"
+          SHORT_FOR: "${{ inputs.short_for }}"
         run: |
           mkdir -p out
           if [[ "$JOB" == lesson-* ]]; then
             python3 reels/youtube.py log all > out/log.json
-            [ "$LESSON" = any ] && LESSON=""
-            node reels/lesson.mjs out/story.json out/log.json "$LESSON"
-          elif [[ "$JOB" == story-* ]]; then
+            node reels/long.mjs out/story.json out/log.json "$LESSON"
+          elif [ "$DAILY" = true ] || [ -n "$SHORT_FOR" ]; then
             python3 reels/youtube.py log all > out/log.json
-            [ "$STORY" = any ] && STORY=""
-            node reels/story.mjs out/story.json out/log.json "$STORY" || { [ "$DAILY" = true ] || exit 1
-              echo "::warning::No new story could be made, so this one is a puzzle. Add games to reels/stories.json"
+            [ "$SHORT_FOR" = any ] && SHORT_FOR=""
+            node reels/child.mjs out/story.json out/log.json "$SHORT_FOR" || { [ "$DAILY" = true ] || exit 1
+              echo "::warning::No longer video could take another Short, so this one is a separate puzzle."
               node reels/pick.mjs out/story.json out/log.json ""; }
           else
-            python3 reels/youtube.py log > out/log.json
+            python3 reels/youtube.py log all > out/log.json
             node reels/pick.mjs out/story.json out/log.json "$PUZZLE"
           fi
       - name: Write the music

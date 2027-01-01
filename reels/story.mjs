@@ -18,7 +18,7 @@ export const storyId = m => 'story-' + createHash('sha256').update(m).digest('he
 const score = r => r.mate != null ? (r.mate > 0 ? 1e4 - r.mate : -1e4 - r.mate) : r.cp;
 
 // Replays the score once. Every later question is answered from these positions.
-function replay(moves, side) {
+export function replay(moves, side) {
   const c = new Chess(), fens = [c.fen()], list = [], points = [0];
   const diff = () => c.board().flat().reduce((n, p) => n + (p ? VAL[p.type] * (p.color === side ? 1 : -1) : 0), 0);
   for (const san of moves.split(' ')) { const m = c.move(san); list.push(m); fens.push(c.fen()); points.push(diff()); }
@@ -62,7 +62,7 @@ export function watchNext(log, tactic, now = Date.now()) {
 }
 
 // One game → the finished plan, or null when the position is not clear enough for a five-second puzzle.
-export async function plan(fish, g, log = []) {
+export async function plan(fish, g, log = [], parent = null) {
   const side = g.r, foe = other(side), r = replay(g.m, side), P = g.p, answer = r.list[P], lure = r.list[P - 2], take = r.list[P - 1];
   if (!answer || /[ekq]/.test(answer.flags) || !take.captured) return null;
   const best = await fish.go(r.fens[P], '', 16); if (!best || score(best) < 250) return null;
@@ -117,18 +117,18 @@ export async function plan(fish, g, log = []) {
   if (ends) line(B.next[1] - 4, B.why - 8, [['CHECKMATE!', 'gold']], `${last} gave away the ${gave} and won.`);
   function label(m) { return m.promotion ? 'a new queen!' : m.captured ? `takes the ${NAME[m.captured]}!` : /\+/.test(m.san) ? `${NAME[m.piece]} check!` : `the ${NAME[m.piece]}!`; }
 
-  const where = `${g.pl}, ${g.y}`, next = watchNext(log, key.tactic), full = x => x.join(' ');
+  const where = `${g.pl}, ${g.y}`, next = parent || watchNext(log, key.tactic), full = x => x.join(' ');
   const T = [`${he} gave away ${his} ${gave}… and won 🤯 ${last} vs ${lost}`, `${lost} took the free ${gave}. Big mistake 💀`, `Why did ${last} give away ${his} ${gave}? 😳`, `This free ${gave} was a trap 💀 ${where}`, `Would you take this ${gave}? ${lost} did 😬`, `${deficit} points behind… and ${last} still won 🤯`, `${he} lost ${his} ${gave} on purpose. Then this happened 😳 ${known ? last + ', ' : ''}${g.y}`];
   // Old databases sometimes play a resigned game on to mate, so do not claim there that the loser really took the piece.
   const mated = r.mate, sure = T.filter(x => !mated || !/Big mistake|did 😬/.test(x));
   const had = new Set(log.map(x => x.title)), k0 = Math.floor(rnd() * sure.length), fit = [...sure.slice(k0), ...sure.slice(0, k0)].map(x => x + ' #shorts').filter(x => x.length <= 95);
   const title = fit.find(x => !had.has(x)) || `${last} vs ${lost}, ${where}: the ${gave} was a trap 💀 #shorts`;
   return { id, kind: 'short', edit: 'story', topic: key.tactic, look: 'app', pieceSet: 'cburnett', music: 'story', fps: 30, seed: 1, n: 1, side, line: [], t: { total: B.total }, beat: B,
-    game: { white: full(g.w), black: full(g.b), event: g.ev, place: g.pl, year: g.y }, winner: last, loser: lost, he, his, gave, deficit, men, P, fens: r.fens.slice(0, P + 1 + shown.length), moves: r.list.slice(0, P + shown.length).map(m => ({ from: m.from, to: m.to, san: m.san, p: m.piece, c: m.color, x: m.captured || '', flag: m.flags })), points: r.points.slice(0, P + 1 + shown.length).map(x => -x),
+    game: { white: full(g.w), black: full(g.b), event: g.ev, place: g.pl, year: g.y }, record: g, winner: last, loser: lost, he, his, gave, deficit, men, P, fens: r.fens.slice(0, P + 1 + shown.length), moves: r.list.slice(0, P + shown.length).map(m => ({ from: m.from, to: m.to, san: m.san, p: m.piece, c: m.color, x: m.captured || '', flag: m.flags })), points: r.points.slice(0, P + 1 + shown.length).map(x => -x),
     forward, text, hook: [`${up(he)} GAVE AWAY`, `${up(his)} ${up(gave)}.`], ask: `WHAT DID ${up(last)} PLAY?`, options, at, solution: shown.map(m => m.san).join(' '), key, next, mate: key.mate || ends,
     yt: { title, tags: ['chess', 'chess story', 'chess shorts', last, lost, `${gave} sacrifice`, 'chess history', 'chess puzzle', 'brilliant move chess', 'ChessMate AI'].filter((x, i, a) => a.indexOf(x) === i),
       description: [`${where}. ${full(winner)} is playing ${full(loser)}${g.ev && !g.ev.startsWith(g.pl) ? ` at the ${g.ev}` : ''}. ${he} gave away ${his} ${gave} and fell ${deficit} points behind. Anyone else would be worried. ${last} had seen something.`, '', `You have 5 seconds: A, B or C? Comment your answer before the reveal!`, '',
-        next.same ? `Learn this idea step by step: ${next.title}` : `Watch next: ${next.title}`, `https://youtu.be/${next.video}`, '', 'Play free at your level in ChessMate AI: https://bibek-cse.github.io/chessmate/', 'Subscribe to ChessMate AI for a new chess story every day.', '',
+        parent ? `Full game analysis, move by move: ${next.title}` : next.same ? `Learn this idea step by step: ${next.title}` : `Watch next: ${next.title}`, `https://youtu.be/${next.video}`, '', 'Play free at your level in ChessMate AI: https://bibek-cse.github.io/chessmate/', 'Subscribe to ChessMate AI for a new chess story every day.', '',
         `Answer (pause before you read): ${'ABC'[at]}, ${shown.map(m => m.san).join(' ')}. ${key.bait} ${key.text}`, `${full(g.w)} vs ${full(g.b)}, ${g.ev && !g.ev.startsWith(g.pl) ? g.ev + ', ' : ''}${where}. ${side === 'w' ? '1-0' : '0-1'}. Checked with Stockfish.${mated ? ' The final moves are shown as the database gives them. In some old games the loser resigned first.' : ''}`, '', '#chess #chessstory #shorts', '', 'Puzzle reference: ' + id].join('\n') } };
 }
 
@@ -147,7 +147,7 @@ export function gift(pgn, tour) {
   }
   return best && { w, b, r: side, ev: tour.replace(/[\s,-]*\d{4}$/, '').slice(0, 40), pl: tour.replace(/\s*[|•:,(-].*$|\s*\d{4}.*$/, '').slice(0, 24).trim(), y: +h.Date.slice(0, 4), m, p: best[1], fresh: 1 };
 }
-async function fresh(fish, log, used) {
+export async function fresh(fish, log, used) {
   const rounds = (JSON.parse(await get('top')).past?.currentPageResults || []).filter(t => /^[a-zA-Z0-9]{8}$/.test(t.round?.id)).slice(0, 5); let tries = 0;
   for (const t of rounds) {
     await new Promise(r => setTimeout(r, 1100));

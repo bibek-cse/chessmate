@@ -99,8 +99,8 @@ const predict=s.edit==='predict', main=positions(s.fen,s.line);
 const intro=predict?[]:positions(s.lead.fen,s.lead.line);
 const recorded=!predict && s.lead.actual;
 const trials=(s.alternatives||[]).map(a=>positions(s.fen,a.line));
-const context=s.replay?s.game.event:s.game?s.game.title:'MATE IN '+s.n;
-const question=s.replay?'What did '+s.game.player+' play?':'Find mate in '+s.n;
+const context=s.context||(s.replay?s.game.event:s.game?s.game.title:'MATE IN '+s.n);
+const question=s.ask||(s.replay?'What did '+s.game.player+' play?':'Find mate in '+s.n);
 const finalMove=main.at(-1), result={...finalMove.before,[finalMove.to]:finalMove.sprite};
 delete result[finalMove.from];
 
@@ -161,17 +161,29 @@ function study(f){
      rect(-474,-272,948,544,6,'#faf4e1');
      rect(-404,-212,808*ease(-18,16,f),92,0,gold);
      label(context.toUpperCase(),0,-165,56,ink,766);
-     label(s.game?.white||'CHESSMATE AI',0,-46,85,ink,843);
-     label(s.game?'VS':'PUZZLE RATING',0,48,35,ink,750,'Inter');
-     label(s.game?.black||String(s.rating),0,151,85,ink,843);
+     label(s.card?.[0]||s.game?.white||'CHESSMATE AI',0,-46,85,ink,843);
+     label(s.card?.[1]||(s.game?'VS':'PUZZLE RATING'),0,48,35,ink,750,'Inter');
+     label(s.card?.[2]||s.game?.black||String(s.rating),0,151,85,ink,843);
      x.restore();
      label('ChessMate AI',540,1450,55,ivory);
    }
  }
+ nextCard(f);
  if(f>s.t.total-8){x.fillStyle='rgba(0,0,0,'+ease(s.t.total-8,s.t.total,f)+')';x.fillRect(0,0,W,H)}
  return canvas.toDataURL('image/jpeg',.94);
 }
 
+// The last three seconds name the longer video this Short belongs to.
+function nextCard(f){
+ if(!s.next||!s.t.more||f<s.t.more)return;
+ const a=ease(s.t.more,s.t.more+8,f),z=mix(1.14,1,1-(1-cl((f-s.t.more)/10))**3);
+ x.save();x.globalAlpha=a;x.fillStyle='#080e19ee';x.fillRect(0,0,W,H);x.translate(540,880);x.rotate(.035+.0004*(f-s.t.more));x.scale(z,z);
+ x.shadowBlur=60;x.shadowColor='rgba(0,0,0,.6)';rect(-486,-320,972,640,8,'#faf4e1');x.shadowBlur=0;
+ rect(-420,-262,840*ease(s.t.more,s.t.more+14,f),104,0,gold);
+ label(s.next.label||'WATCH NEXT',0,-209,62,ink,820);label(s.next.name,0,-60,112,ink,868);
+ label('FULL VIDEO ON OUR CHANNEL',0,46,36,ink,820,'Inter');label('@ChessMateAI',0,160,92,ink,868);x.restore();
+ x.save();x.globalAlpha=a*ease(s.t.more+14,s.t.more+22,f);rect(140,1294,800,104,52,gold);label('Play free in ChessMate AI  ↗',540,1348,46,ink,720,'Inter');x.restore();
+}
 function focus(m) {
  const a=xy(m.from),b=xy(m.to);
  return b.map((v,i)=>cl(mix(a[i],v,.8),-1.82,1.82));
@@ -229,7 +241,7 @@ function draw(f) {
 
  label(context.toUpperCase(),540,140,32,gold,870,'Inter');
  const heading=predict?(opening?'OPTION '+s.alternatives[trial].letter+'  /  WHAT IF?':
-   first?'ANSWER  '+s.answer+'   •   '+m.san:final&&dt>=0?(s.replay?s.idea.title:'CHECKMATE'):m.solver?'THE FOLLOW-UP':'THE REPLY'):opening?(recorded?s.game.white+' vs '+s.game.black:'WHAT IF '+intro[0].san+'?'):
+   first?'ANSWER  '+s.answer+'   •   '+m.san:final&&dt>=0?(m.san.endsWith('#')?'CHECKMATE':s.idea.title):m.solver?'THE FOLLOW-UP':'THE REPLY'):opening?(recorded?s.game.white+' vs '+s.game.black:'WHAT IF '+intro[0].san+'?'):
    final&&dt>=0?(s.replay?s.idea.title:'CHECKMATE'):f<198?s.sideName.toUpperCase()+' TO MOVE':first?(s.sac?'THE SACRIFICE':s.replay?s.game.player.toUpperCase()+'’S MOVE':'THE KEY MOVE'):'THE REPLY';
  label(heading,540,240,80,ivory,920);
  const caption=predict?(opening?(dt<0&&i===0?'Possible variation':m.note):f<SL?(s.replay?'Back to the game':'Back to the puzzle'):m.note):opening?(recorded?'In the game':'Alternative line'):f<200?'Find the move':final&&dt>=0?s.idea.text:m.note;
