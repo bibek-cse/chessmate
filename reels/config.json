@@ -1,6 +1,6 @@
 {
   "channel": "@ChessMateAI",
-  "edit": "quick",
+  "edit": "predict",
   "music": "memory-reboot",
   "visibility": "public",
   "per_day": [5, 10],

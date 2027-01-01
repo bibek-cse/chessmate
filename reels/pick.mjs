@@ -1,4 +1,4 @@
-import {quickEdit} from './quick.mjs';
+import {predictionEdit,quickEdit} from './quick.mjs';
 import {recent} from './recent.mjs';
 import { chooseDesign } from './designs.js';
 // Picks one puzzle nobody has seen on the channel yet and turns it into a reel plan (story.json).
@@ -234,7 +234,8 @@ export async function choose(used, wanted = '') {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , OUT = 'out/story.json', LOG = '', ID = ''] = process.argv, log = LOG && existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : [];
   const s = await choose(log.map(x => x.id), ID), last = new Set(log.slice(-40).map(x => x.title));
-  if(edit==='quick' && ((preferredMusic==='memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) || process.env.SHORTS_APP==='true')) quickEdit(s);
+  if(edit==='predict') predictionEdit(s);
+  else if(edit==='quick' && ((preferredMusic==='memory-reboot' && existsSync(at('reels/music/memory-reboot.ogg'))) || process.env.SHORTS_APP==='true')) quickEdit(s);
   dress(s, log, process.env.SHORTS_APP === 'true' ? 'shorts-app' : preferredMusic);
   s.yt.title = [...s.yt.titles.slice(s.yt.start), ...s.yt.titles.slice(0, s.yt.start)].find(t => !last.has(t)) || s.yt.titles[s.yt.start];
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(s, null, 1));

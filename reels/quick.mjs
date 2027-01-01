@@ -41,3 +41,18 @@ export function quickEdit(s) {
     '', '#chess #ChessMateAI '+(s.replay?'#GuessTheMove':'#checkmate')+' #shorts','','Puzzle reference: '+s.id].join('\n');
   return s;
 }
+
+// Keep the original quiz timings and YouTube metadata. Each alternative
+// starts from the untouched position, independently of the other one.
+export function predictionEdit(s) {
+  s.edit='predict';
+  s.t.choices=[180,220,260];
+  s.t.countdown=300;
+  s.t.lock=450;
+  s.alternatives=s.options.filter(o=>!o.answer).map((o,i)=>{
+    const land=486+124*i;
+    return {letter:o.l,line:[{...compact(o),land,note:o.first},
+      {...compact(o.ref),land:land+34,note:o.why}]};
+  });
+  return s;
+}

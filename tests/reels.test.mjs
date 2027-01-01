@@ -133,3 +133,26 @@ test('quick puzzle previews label the alternative and fit the soundtrack', () =>
     assert.ok(s.t.total<=600 && s.t.total>s.line.at(-1).land);
   }
 });
+
+import {predictionEdit} from '../reels/quick.mjs';
+test('prediction keeps all options visible for five seconds before explaining each line', () => {
+  for(const game of featured){
+    const story=replay(game), original=structuredClone(story);
+    const s=predictionEdit(story);
+    assert.deepEqual(s.yt,original.yt);
+    assert.deepEqual(s.line,original.line);
+    assert.equal(s.t.lock-s.t.countdown,150);
+    assert.ok(s.t.choices.length===3 && s.t.choices.every(f=>f+6<=s.t.countdown));
+    assert.deepEqual([...s.alternatives.map(a=>a.letter),s.answer].sort(),['A','B','C']);
+    let prev=s.t.lock;
+    for(const a of s.alternatives){
+      const c=new Chess(s.fen);
+      for(const m of a.line){
+        assert.equal(c.move(m.san).to,m.to);
+        assert.ok(m.note && m.land>prev);
+        prev=m.land;
+      }
+    }
+    assert.ok(prev<s.t.slam && s.t.slam===830 && s.t.recap>s.t.mate);
+  }
+});

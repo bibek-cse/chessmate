@@ -73,20 +73,97 @@ function positions(fen,line){
  }
  return frames;
 }
-const intro=positions(s.lead.fen,s.lead.line),main=positions(s.fen,s.line);
+const predict=s.edit==='predict', main=positions(s.fen,s.line);
+const intro=predict?[]:positions(s.lead.fen,s.lead.line);
+const recorded=!predict && s.lead.actual;
+const trials=(s.alternatives||[]).map(a=>positions(s.fen,a.line));
+const context=s.replay?s.game.event:s.game?s.game.title:'MATE IN '+s.n;
+const question=s.replay?'What did '+s.game.player+' play?':'Find mate in '+s.n;
+const finalMove=main.at(-1), result={...finalMove.before,[finalMove.to]:finalMove.sprite};
+delete result[finalMove.from];
+
+function study(f){
+ const recap=f>=s.t.recap, countdown=f>=s.t.countdown && !recap;
+ const center=875, size=120;
+ x.fillStyle=bg;x.fillRect(0,0,W,H);
+ label(context.toUpperCase(),540,125,36,gold,850,'Inter');
+ label(recap?s.idea.title:question,540,225,82,ivory,930);
+ label(recap?'THE KEY IDEA':s.sideName.toUpperCase()+' TO MOVE',540,326,36,cyan,880,'Inter');
+ x.save();x.translate(540,center);
+ const angle=recap?0:.08*(1-ease(85,146,f));
+ x.rotate(angle);x.scale(1+angle,1+angle);
+ x.drawImage(boardArt,-480,-480,960,960);
+ if(recap)for(const square of [finalMove.from,finalMove.to]){
+   const [a,b]=xy(square);
+   x.fillStyle='#33ffe690';x.fillRect((a-.5)*size,(b-.5)*size,size,size);
+ }
+ // All pieces are drawn equally here. Nothing points to a solution during voting.
+ for(const [sq,key] of Object.entries(recap?result:main[0].before)){
+   const [a,b]=xy(sq);
+   x.drawImage(sprites[key],(a-.5)*size,(b-.5)*size,size,size);
+ }
+ x.restore();
+ for(let i=0;i<8;i++){
+   const j=s.side==='w'?i:7-i;
+   label('abcdefgh'[j],120+i*size,1384,27,ivory,36,'Inter');
+   label(String(8-j),32,455+i*size,26,ivory,36,'Inter');
+ }
+ if(recap){
+   label(s.solution,540,1466,53,cyan,930);
+   label(s.idea.text,540,1558,44,ivory,930,'Inter');
+   const u=ease(s.t.end-10,s.t.end+8,f);
+   x.save();x.globalAlpha=1-u;label('Did you pick '+s.answer+'?',540,1675,52,gold);x.restore();
+   x.save();x.globalAlpha=u;rect(156,1618,768,98,49,gold);
+   label('Play free in ChessMate AI  ↗',540,1667,43,ink,700,'Inter');x.restore();
+ }else{
+   s.options.forEach((o,i)=>{
+     const a=ease(s.t.choices[i]-6,s.t.choices[i]+6,f);
+     if(!a)return;
+     x.save();x.globalAlpha=a;x.translate(214+326*i,1492+35*(1-a));
+     rect(-151,-73,302,146,22,'#f6f4ed');
+     dot(-97,-15,32,ink);label(o.l,-97,-15,37,gold);
+     label(o.san,39,-16,57,ink,165);label(o.label,0,40,27,ink,274,'Inter');x.restore();
+   });
+   if(countdown){
+     const left=s.t.lock-f, color=left<=60?red:gold;
+     label('Pick A, B or C',470,1640,54,ivory);
+     label(String(Math.ceil(left/30)),748,1640,66,color);
+     rect(120,1702,840,13,6,'#444857');
+     rect(120,1702,840*left/(s.t.lock-s.t.countdown),13,6,color);
+   }else label('@ChessMateAI',540,1650,36,ivory,600,'Inter');
+   const cover=1-ease(93,117,f);
+   if(cover){
+     x.save();x.globalAlpha=cover;x.fillStyle='#080e19f8';x.fillRect(0,0,W,H);
+     x.translate(540,886);x.rotate(-.052+.00032*f);
+     rect(-474,-272,948,544,6,'#faf4e1');
+     rect(-404,-212,808*ease(-18,16,f),92,0,gold);
+     label(context.toUpperCase(),0,-165,56,ink,766);
+     label(s.game?.white||'CHESSMATE AI',0,-46,85,ink,843);
+     label(s.game?'VS':'PUZZLE RATING',0,48,35,ink,750,'Inter');
+     label(s.game?.black||String(s.rating),0,151,85,ink,843);
+     x.restore();
+     label('ChessMate AI',540,1450,55,ivory);
+   }
+ }
+ if(f>s.t.total-8){x.fillStyle='rgba(0,0,0,'+ease(s.t.total-8,s.t.total,f)+')';x.fillRect(0,0,W,H)}
+ return canvas.toDataURL('image/jpeg',.94);
+}
+
 function focus(m) {
  const a=xy(m.from),b=xy(m.to);
  return b.map((v,i)=>cl(mix(a[i],v,.8),-1.82,1.82));
 }
 function draw(f) {
- const opening=f<129,line=opening?intro:main;
+ if(predict&&(f<s.t.lock||f>=s.t.recap))return study(f);
+ const trial=f<580?0:1;
+ const opening=predict?f<726:f<129,line=opening?(predict?trials[trial]:intro):main;
  let i=0;
  while(i+1<line.length && f>=line[i+1].land-23)i++;
  const m=line[i],last=line[Math.max(0,i-1)],dt=f-m.land,travel=ease(-12,0,dt);
  const first=!opening&&i===0,final=!opening&&i===line.length-1;
- const tint=opening?(s.lead.actual?gold:red):first?cyan:final?gold:i%2?'#98ee99':cyan;
+ const tint=opening?(recorded?gold:red):first?cyan:final?gold:i%2?'#98ee99':cyan;
  const from=xy(m.from),to=xy(m.to),pan=ease(-23,-3,dt),pulse=dt>=0?Math.exp(-dt/6):0;
- const wide=ease(90,150,f)*(1-ease(180,218,f));
+ const wide=predict?ease(700,730,f)*(1-ease(SL-48,SL-4,f)):ease(90,150,f)*(1-ease(180,218,f));
  const magnify=(1-wide)*(first||final?1.5:1.28)+wide;
  const size=124*(magnify+.065*pulse+.028*Math.sin(f*.04));
  const target=focus(m).map((v,j)=>mix(focus(last)[j],v,pan)*(1-wide));
@@ -118,7 +195,7 @@ function draw(f) {
    x.save();x.strokeStyle=tint;x.lineWidth=8*(1-dt/15);x.globalAlpha=1-dt/15;
    x.beginPath();x.arc(dx,dy,size*(.33+dt*.065),0,7);x.stroke();x.restore();
   }
-  const badge=m.san.endsWith('#')?'#':m.san.endsWith('+')?'+':first?(s.sac?'!!':'!'):m.cap?'×':opening&&!s.lead.actual?'?':'✓';
+  const badge=m.san.endsWith('#')?'#':m.san.endsWith('+')?'+':first?(s.sac?'!!':'!'):m.cap?'×':opening&&!recorded?'?':'✓';
   x.save();x.translate(dx+(to[0]-target[0]>1.5?-.43:.43)*size,dy-.42*size);
   x.scale(1+pulse*.4,1+pulse*.4);dot(0,0,36,ink);dot(0,0,32,tint);label(badge,0,2,40,ink,55,'Inter');x.restore();
  }
@@ -126,12 +203,13 @@ function draw(f) {
  const shade=x.createLinearGradient(0,270,0,1610);
  shade.addColorStop(0,'#0c1017');shade.addColorStop(.15,'#0c101700');shade.addColorStop(.84,'#090c1100');shade.addColorStop(1,'#090c11');
  x.fillStyle=shade;x.fillRect(0,270,W,1400);
- const context=s.replay?s.game.event:s.game?s.game.title:'MATE IN '+s.n;
+
  label(context.toUpperCase(),540,140,32,gold,870,'Inter');
- const heading=opening?(s.lead.actual?s.game.white+' vs '+s.game.black:'WHAT IF '+intro[0].san+'?'):
+ const heading=predict?(opening?'OPTION '+s.alternatives[trial].letter+'  /  WHAT IF?':
+   first?'ANSWER  '+s.answer+'   •   '+m.san:final&&dt>=0?(s.replay?s.idea.title:'CHECKMATE'):m.solver?'THE FOLLOW-UP':'THE REPLY'):opening?(recorded?s.game.white+' vs '+s.game.black:'WHAT IF '+intro[0].san+'?'):
    final&&dt>=0?(s.replay?s.idea.title:'CHECKMATE'):f<198?s.sideName.toUpperCase()+' TO MOVE':first?(s.sac?'THE SACRIFICE':s.replay?s.game.player.toUpperCase()+'’S MOVE':'THE KEY MOVE'):'THE REPLY';
  label(heading,540,240,80,ivory,920);
- const caption=opening?(s.lead.actual?'In the game':'Alternative line'):f<200?'Find the move':final&&dt>=0?s.idea.text:m.note;
+ const caption=predict?(opening?(dt<0&&i===0?'Possible variation':m.note):f<SL?(s.replay?'Back to the game':'Back to the puzzle'):m.note):opening?(recorded?'In the game':'Alternative line'):f<200?'Find the move':final&&dt>=0?s.idea.text:m.note;
  if(dt>=0){
    const str=m.san; x.font='72px Anton';const w=x.measureText(str).width+78;
    rect(540-w/2,1396,w,104,20,ink);label(str,540,1454,72,tint);
@@ -144,20 +222,20 @@ function draw(f) {
   rect(166,1620,748,94,47,gold);label('Play free in ChessMate AI  ↗',540,1667,42,ink,680,'Inter');x.restore();
  }
  // Editorial cutaway hides the reset from a hypothetical variation.
- const card=fade(94,159,f,10);
+ const card=predict?0:fade(94,159,f,10);
  if(card){
   x.save();x.globalAlpha=card;x.fillStyle='#0a101acf';x.fillRect(0,0,W,H);
   x.translate(540,930+65*(1-card));x.rotate(-.055+.02*(f-94)/65);
   rect(-468,-168,936,336,4,'#f7f2df');
-  label(s.lead.actual?'THE TURNING POINT':'REWIND   /   TRY AGAIN',0,-106,35,ink,800,'Inter');
+  label(recorded?'THE TURNING POINT':'REWIND   /   TRY AGAIN',0,-106,35,ink,800,'Inter');
   rect(-409,-52,818*ease(97,114,f),148,0,'#ffd34a');
   label(s.replay?'WHAT DID '+s.game.player.toUpperCase()+' PLAY?':'FIND MATE IN '+s.n,0,32,104,ink,778);
   x.restore();
  }
- const show=fade(171,221,f,10);
+ const show=fade(SL-51,SL-1,f,10);
  if(show){
    x.save();x.globalAlpha=show;x.fillStyle='#09111bb0';x.fillRect(0,0,W,H);
-   const t=ease(172,215,f),drop=ease(208,222,f);
+   const t=ease(SL-50,SL-7,f),drop=ease(SL-14,SL,f);
    x.translate(540,910+drop*180);x.rotate(-.085);x.shadowBlur=45;x.shadowColor=cyan;
    rect(-600,-38,1200,76,1,cyan);x.shadowBlur=0;
    const w=560*show*(1+.09*t);x.drawImage(hero(t),-w/2,-w/2,w,w);x.restore();

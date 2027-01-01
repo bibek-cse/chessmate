@@ -1,10 +1,12 @@
 # Daily chess reels
 
-Every day GitHub makes 5 to 10 new puzzle reels (1080 × 1920, usually 16–19 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
+Every day GitHub makes 5 to 10 new puzzle reels (1080 × 1920, about 42–50 seconds each) and posts them to [@ChessMateAI](https://www.youtube.com/@ChessMateAI). It is free: everything runs in GitHub Actions.
+
+The default `"edit": "predict"` introduces the game, shows the full position and presents three choices. The five-second timer runs from 10 to 15 seconds. Both alternatives play from the original position. The rotating piece leads into the answer on the music drop, then the continuation and a wide recap explain the idea.
 
 With `"edit": "quick"`, the first two moves lead into a freeze-frame question and a rotating 3D piece. The solution lands at 7.4 seconds on the Memory Reboot drop. When the preceding game moves are unavailable or unsupported, the edit labels a hypothetical line and resets the board. A short explanation and ChessMate AI invitation close the clip.
 
-Set `"edit": "quiz"` to restore the longer countdown and three choices. Rotating tracks also use the longer edit.
+Set `"edit": "quiz"` for the original 3D quiz renderer.
 
 ## Connect the channel once (5 minutes, on a phone)
 
