@@ -50,12 +50,14 @@ const HOOKS = {
   trap: [['THIS LOOKS SAFE.', 'IT IS A TRAP.'], ['ONE CARELESS MOVE', 'LOSES HERE.']],
   mate: [['THIS KING', 'IS DOOMED.'], ['THIS KING', 'CANNOT ESCAPE.'], ['ONE MOVE', 'ENDS THIS GAME.']],
   win: [['ONE MOVE', 'WINS THIS.'], ['IT LOOKS EQUAL.', 'IT IS NOT.'], ['ONE MOVE', 'CHANGES IT ALL.']] };
-export function predictionEdit(s) {
+export function predictionEdit(s, bar = BAR) {
   s.edit = 'predict';
-  const t = { choices: [62, 80, 98], countdown: 105, lock: 255, swap: 327, trials: 415, slam: 457, reply: 513 };
+  // The camera move and the three options land on the beats before the drop.
+  const beat = bar / 4, top = 457 - Math.ceil((457 - 101.5) / beat) * beat, hit = k => Math.min(99, Math.round(top - k * beat));
+  const t = { out: hit(3), choices: [hit(2), hit(1), hit(0)], countdown: 105, lock: 255, swap: 327, trials: 415, slam: 457, reply: 513 };
   s.line.forEach((m, i) => { m.land = i ? t.reply + 38 * (i - 1) : t.slam; });
   t.mate = s.line.at(-1).land; t.recap = t.mate + 46;
-  t.total = Math.round(Math.ceil((t.recap + 72 + 64 + 22) / BAR) * BAR); t.loop = t.total - 22; t.more = t.loop - 64; t.end = Math.round(t.recap + (t.more - t.recap) * .6);
+  t.total = Math.round(Math.ceil((t.recap + 72 + 64 + 22) / bar) * bar); t.loop = t.total - 22; t.more = t.loop - 64; t.end = Math.round(t.recap + (t.more - t.recap) * .6);
   s.t = t;
   const kind = s.trap ? 'trap' : s.line.at(-1).san.endsWith('#') && !s.game ? 'mate' : 'win', list = HOOKS[kind].filter(h => kind !== 'win' || h[0] !== 'IT LOOKS EQUAL.' || s.equal);
   s.open = s.open || { lines: list[(s.seed || 0) % list.length], danger: kind === 'mate' };

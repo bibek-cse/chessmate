@@ -106,7 +106,7 @@ const finalMove=main.at(-1), result={...finalMove.before,[finalMove.to]:finalMov
 delete result[finalMove.from];
 
 // The opening. The last 22 frames run through the same shot with negative time, so the end flows into the first frame.
-const HK=s.open||{lines:['ONE MOVE','WINS THIS.']},OUT=47,pop=(f,t0,d=7)=>1-(1-cl((f-t0)/d))**3;
+const HK=s.open||{lines:['ONE MOVE','WINS THIS.']},OUT=s.t.out||47,pop=(f,t0,d=7)=>1-(1-cl((f-t0)/d))**3;
 function shout(str,y,size,col,f,t0,out=1e9){if(f<t0)return;const k=pop(f,t0);x.save();x.globalAlpha=cl((f-t0)/3)*(1-ease(out-5,out,f));x.font=size+'px Anton';const w=x.measureText(str).width;if(w>930)size*=930/w;x.translate(540,y);x.scale(mix(1.4,1,k),mix(1.4,1,k));x.shadowColor='rgba(0,0,0,.75)';x.shadowBlur=26;x.shadowOffsetY=7;label(str,0,0,size,col,1000);x.restore()}
 const king=(s.kings?.[0]&&xy(s.kings[0]))||[0,0];
 function camera(h){const o=ease(OUT-4,OUT+8,h),z=mix(2.3+.0085*(h+22),1,o),l=Math.max(0,4-540/(120*z)),m=Math.max(0,4-700/(120*z));return{z,o,x:mix(cl(king[0],-l-.35,l+.35),0,o),y:mix(cl(king[1]+.35,-m-.9,m+.5),0,o),r:mix(.05+.0006*h,0,o)}}

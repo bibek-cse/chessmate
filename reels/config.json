@@ -3,6 +3,7 @@
   "board": "app",
   "edit": "predict",
   "music": "memory-reboot",
+  "other_music": 0.4,
   "visibility": "public",
   "per_day": [7, 12],
   "longer_share": 0.25,

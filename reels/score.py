@@ -207,8 +207,16 @@ send=pads*.35+lead*1.5+bell*.9+drw*.5+ex*(.75 if STYLE=='piano' else .22)
 rv=np.stack([fftconvolve(send[:,c],ir[:,c])[:N] for c in(0,1)],1)*(.3+.7*duck)[:,None]
 MIX=dict(pads=pads*.62,lead=lead*1.25,bell=bell*.34,bass=np.stack([bass*curve([(0,1.15),(689,1.15),(691,0),(SL-.5,0),(SL,1.2),(TOT,1.1)])]*2,1)*.92,drums=dr*.95,verb=rv*curve([(0,.24),(700,.24),(812,.32),(SL-1,.3),(SL,.55),(EN,.5),(TOT,.4)])[:,None],dust=np.stack([cr]*2,1),extra=ex*.8)
 music=sum(MIX.values())
-LIB=json.load(open(Path(__file__).parent/'music'/'tracks.json'));TR=next((t for t in LIB['tracks'] if t['title']==STYLE),None)
-if STYLE == 'memory-reboot':
+LIB=json.load(open(Path(__file__).parent/'music'/'tracks.json'));OTHER=next((t for t in json.load(open(Path(__file__).parent/'music'/'mix.json'))['tracks'] if t['id']==STYLE),None)
+TR=next((t for t in LIB['tracks'] if t['title']==STYLE),None)
+if OTHER:
+    # One of the other tracks for Shorts: its own drop lands on the answer, at frame 830 of this clock.
+    raw = subprocess.run(['ffmpeg','-v','error','-i',str(Path(__file__).parent/'music'/OTHER['file']),'-ar',str(SR),'-ac','2','-f','f32le','-'],check=True,capture_output=True).stdout
+    src = np.frombuffer(raw,np.float32).reshape(-1,2).astype(float);a = int(round(OTHER['drop']*SR))-fr(830);bed = np.zeros((N,2));o = max(0,-a);part = src[max(0,a):][:N-o];bed[o:o+len(part)] = part
+    if o > fr(SH) or o+len(part) < N: raise ValueError('The track is too short for this Short')
+    bed *= curve([(0,1),(TM['countdown']-12,1),(TM['countdown'],OTHER['duck']),(TM['lock'],OTHER['duck']),(TM['lock']+16,1),(SL-12,1),(SL-3,.66),(SL,1),(MT-12,1),(MT,.75),(MT+12,1),(TOT,1)])[:,None]
+    music = bed*(.8*np.sqrt(np.mean(music[fr(SH):]**2)/np.mean(bed[fr(SH):]**2)))
+elif STYLE == 'memory-reboot':
     # The source already has reverb and a drop at frame 830. Preserve its tempo.
     clip = Path(__file__).parent / 'music' / 'memory-reboot.ogg'
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(clip), '-ar', str(SR),
@@ -243,7 +251,7 @@ elif TR:
 dry[:]=0;wet[:]=0
 if LOOP:                                       # the hook: two hits, then the camera flies back and the options land
     put(boom(1.1,150,42),SH+12,.8,0,.4);put(knock(),SH+12,.9);put(crash(.9),SH+12,.3)
-    put(whoosh(.5),SH+36,.55);put(boom(.8,130,45),SH+47,.6,0,.4)
+    put(whoosh(.5),TM['out']-11,.55);put(boom(.8,130,45),TM['out'],.6,0,.4)
     for f in TM['choices']:put(knock(),f,.75);put(boom(.4,120,60),f,.25)
     put(riser(.75),TM['total']-TAIL-23,.35);put(whoosh(.45),TM['loop']-4,.3)
 else:

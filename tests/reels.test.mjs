@@ -194,3 +194,18 @@ test('Shorts last 22 to 35 seconds, hook within two seconds and end on a whole b
   const order = [BEAT.land, BEAT.take, ...BEAT.hits, BEAT.won, BEAT.rewind, BEAT.card, BEAT.start, ...BEAT.beats, BEAT.tease, BEAT.drop, BEAT.gone, BEAT.ask, BEAT.lock, BEAT.answer, ...BEAT.next, BEAT.why, BEAT.more, BEAT.loop, BEAT.total];
   assert.deepEqual(order, [...order].sort((a, b) => a - b)); assert.equal(BEAT.lock - BEAT.ask, 150); assert.equal(BEAT.total, 960);
 });
+
+import { MIX, nextTrack, retime } from '../reels/mix.mjs';
+test('two in five Shorts get another track, the tracks take turns, and each Short ends on a bar of its own music', () => {
+  assert.equal(MIX.length, 4); const log = [];
+  for (let i = 0; i < 100; i++) { const edit = i % 4 ? 'predict' : 'story', t = nextTrack(log, edit, .4, ''); if (t && edit === 'story') assert.ok(t.story); log.push({ kind: 'short', edit, music: t ? t.id : 'memory-reboot' }, { kind: 'lesson', music: 'memory-reboot' }); }
+  const other = log.filter(r => r.kind === 'short' && r.music !== 'memory-reboot').map(r => r.music); assert.equal(other.length, 40);
+  for (const t of MIX) assert.ok(other.filter(m => m === t.id).length >= 7, t.id);
+  assert.ok(other.every((m, i) => !i || m !== other[i - 1])); assert.equal(nextTrack([], 'predict', 0, ''), null);
+  for (const t of MIX) {
+    for (const plies of [3, 5, 7]) { const s = replay(featured[0]); s.line = Array.from({ length: plies }, (_, i) => ({ ...s.line[i % 3] })); const q = predictionEdit(s, t.bar).t;
+      assert.ok(Math.abs(q.total / t.bar - Math.round(q.total / t.bar)) < .01 && q.total <= 35 * 30 && q.total >= 22 * 30);
+      assert.ok(q.out >= 30 && q.choices[2] + 6 <= q.countdown && q.slam === 457); }
+    if (t.story) { const s = retime({ beat: BEAT, t: {}, yt: { description: 'a\n\n#chess' } }, t); assert.ok(s.beat.total <= 35 * 30 && s.beat.more > BEAT.why + 60 && s.yt.description.includes(t.credit)); }
+  }
+});
