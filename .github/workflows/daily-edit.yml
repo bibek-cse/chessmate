@@ -1,0 +1,55 @@
+name: Daily edit
+# One Short a day for uploading by hand: a puzzle, its answer and the channel, cut to Memory Reboot, without sound (reels/edit.mjs).
+# It is put on the page Releases → "Today's Short". Nothing is posted to YouTube.
+on:
+  schedule: [{cron: "17 23 * * *"}, {cron: "47 0 * * *"}, {cron: "37 2 * * *"}]      # 04:47 IST; the later ones only help when GitHub skipped the first
+  workflow_dispatch:
+    inputs:
+      puzzle: {description: "Puzzle id (empty = the next new one)", default: ""}
+permissions: {contents: write}
+concurrency: {group: daily-edit}
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: "${{ github.token }}"
+      GH_REPO: "${{ github.repository }}"
+      PUZZLE: "${{ inputs.puzzle }}"
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+      - id: today
+        name: Is today's Short there already?
+        run: |
+          mkdir -p out; name="chessmate-$(date +%F).mp4"; echo "name=$name" >> "$GITHUB_OUTPUT"
+          gh release view daily-edit >/dev/null 2>&1 || gh release create daily-edit --title "Today's Short" --notes "The first one is being made." --latest=false
+          gh release download daily-edit -p used.json -O out/used.json 2>/dev/null || echo '[]' > out/used.json
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && gh release view daily-edit --json assets -q '.assets[].name' | grep -qx "$name"; then echo "Already there"; else echo "make=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.today.outputs.make
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        if: steps.today.outputs.make
+        with: {python-version: "3.12"}
+      - name: Make the film
+        if: steps.today.outputs.make
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg && pip install -q numpy scipy && npm ci --prefix reels --no-audit --no-fund
+          git fetch -q --depth 1 origin reels-log && git show FETCH_HEAD:log.json > out/log.json || echo '[]' > out/log.json
+          jq -s '(.[0] + [.[1][].id]) | unique_by(.)' out/used.json out/log.json > out/skip.json
+          node reels/edit.mjs out/story.json out/skip.json "$PUZZLE"
+          python3 reels/edit_beat.py out/story.json
+          node reels/render.mjs out/story.json out/film.mp4
+          python3 reels/check.py out/story.json out/film.mp4
+      - name: Put it on the page
+        if: steps.today.outputs.make
+        env: {NAME: "${{ steps.today.outputs.name }}"}
+        run: |
+          ffmpeg -v error -y -i out/film.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo -c:v copy -c:a aac -shortest -movflags +faststart "out/$NAME"
+          jq -c --slurpfile s out/story.json '. + [$s[0].id] | unique' out/used.json > out/next.json && mv out/next.json out/used.json
+          gh release upload daily-edit "out/$NAME" out/used.json --clobber
+          python3 reels/edit_notes.py out/story.json "$NAME" > out/notes.md
+          gh release edit daily-edit --title "Today's Short · $(date '+%-d %B')" --notes-file out/notes.md
+          gh release view daily-edit --json assets -q '.assets[].name' | grep '^chessmate-' | sort | head -n -7 | while read -r old; do gh release delete-asset daily-edit "$old" -y; done
+          cat out/notes.md >> "$GITHUB_STEP_SUMMARY"
