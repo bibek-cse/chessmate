@@ -273,6 +273,8 @@ def body(story, visibility, when=None):
     if len(yt["title"]) > 100 or any(c in yt["title"] + yt["description"] for c in "<>"):
         stop("The title or description needs a look")
     status = {"privacyStatus": visibility, "selfDeclaredMadeForKids": False}
+    if story.get("own_voice"):                             # a cloned voice is declared, as on NewsInShorts
+        status["containsSyntheticMedia"] = True
     if when:
         status.update(privacyStatus="private", publishAt=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
     return {"snippet": {"title": yt["title"], "description": yt["description"], "tags": yt["tags"], "categoryId": "20", "defaultLanguage": "en", "defaultAudioLanguage": "en"}, "status": status}

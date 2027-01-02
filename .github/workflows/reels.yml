@@ -30,6 +30,7 @@ permissions: {contents: write, actions: write}
 concurrency: {group: chess-reel}
 env:
   GH_TOKEN: "${{ github.token }}"
+  HAS_VOICE: "${{ secrets.VOICE_REFERENCE != '' }}"
   DAILY: "${{ github.event_name == 'schedule' || inputs.post == 'daily batch' }}"
 jobs:
   plan:
@@ -52,7 +53,7 @@ jobs:
     if: needs.plan.outputs.runs != '[]'
     strategy: {max-parallel: 1, fail-fast: false, matrix: {n: "${{ fromJSON(needs.plan.outputs.runs) }}"}}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - id: room
@@ -72,6 +73,10 @@ jobs:
         if: steps.room.outputs.ok && startsWith(matrix.n, 'lesson-')
         uses: actions/cache@v4
         with: {path: ~/.cache/kokoro, key: kokoro-v1.0}
+      - name: Install the owner's voice
+        if: steps.room.outputs.ok && startsWith(matrix.n, 'lesson-') && env.HAS_VOICE == 'true'
+        continue-on-error: true          # without it Diya reads everything
+        run: bash reels/voice/setup.sh
       - run: npm ci --prefix reels --no-audit --no-fund
         if: steps.room.outputs.ok
       - name: Select a new lesson or puzzle
@@ -100,6 +105,7 @@ jobs:
           fi
       - name: Write the music
         if: steps.room.outputs.ok
+        env: {VOICE_REFERENCE: "${{ startsWith(matrix.n, 'lesson-') && secrets.VOICE_REFERENCE || '' }}"}          # only this step gets the sample
         run: |
           if [ "$(jq -r .kind out/story.json)" = lesson ]; then
             python3 reels/lesson_audio.py out/story.json out/music.wav
