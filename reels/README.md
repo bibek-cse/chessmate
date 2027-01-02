@@ -47,6 +47,7 @@ Lessons rotate through tactics, mating patterns, hidden moves, endgames and open
 [Daily edit](https://github.com/bibek-cse/chessmate/actions/workflows/daily-edit.yml) makes one more Short every morning: a puzzle, its answer and an invitation to the channel, in the style of chess edits. **[Open today's page](https://github.com/bibek-cse/chessmate/releases/tag/daily-edit)** to download it and to copy the title and the description. It is never posted by itself.
 
 - The file has no sound, because the song is added in the YouTube app. The picture is cut to Memory Reboot: a bar of hook, two bars to think while the bass is silent, one move on every hit after the drop, and two bars for the channel.
+- The prediction bar at the side shows the chance to win at first sight (the engine after one glance, depth 1). At the drop it jumps to the mate in so many moves.
 - `edit.mjs` picks a puzzle that was not on the channel yet, `edit_beat.py` reads the beat, `edit-scene.js` draws the film. The colours of the question change from day to day.
 
 ## Connect the channel once (5 minutes, on a phone)

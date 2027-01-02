@@ -1,6 +1,6 @@
 // Draws one frame of the daily edit (see edit.mjs). window.draw(frame) returns a JPEG. Everything follows from the time alone, so frames can be drawn in any order.
 const s = await (await fetch('/story.json')).json(), canvas = document.querySelector('#o'), X = canvas.getContext('2d');
-const W = 1080, H = 1920, CX = 540, CY = 930, Q = 120, T = s.time, HIT = s.hit, END = T.end, FPS = s.fps, N = s.line.length;
+const W = 1080, H = 1920, CX = 540, CY = 930, BX = 572, Q = 120, T = s.time, HIT = s.hit, END = T.end, FPS = s.fps, N = s.line.length;
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, pr = (t, a, b) => cl((t - a) / (b - a)), sm = t => { t = cl(t); return t * t * (3 - 2 * t); };
 const io = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out = t => 1 - Math.pow(1 - cl(t), 3), back = t => { t = cl(t); const c = 2.2; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -40,7 +40,7 @@ const KING = xy(s.kings[0]), near = (p, m = 250) => p.map(v => cl(v, -m, m));
 const under = (c, ...pts) => { const top = Math.min(...pts.map(q => CY + Math.sin(c.r) * c.z * (q[0] - c.p[0]) + Math.cos(c.r) * c.z * (q[1] - c.p[1]))); return top < 590 ? { ...c, p: [c.p[0], c.p[1] - (590 - top) / c.z] } : c; };
 const shot = i => { const m = s.line[i], a = xy(m.from), b = xy(m.to); return under({ p: near([mix(a[0], b[0], .72), mix(a[1], b[1], .72)], 290), z: i % 2 ? 1.5 : 1.58, r: (i % 2 ? -1 : 1) * (.05 + .02 * rnd(s.seed % 99 + i)) }, b, ...(Math.abs(a[1] - b[1]) < 3 * Q ? [a] : [])); };
 const last = (() => { const a = xy(doomed), b = xy(s.checker || doomed), d = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * .7); return under({ p: near([mix(a[0], b[0], .42), mix(a[1], b[1], .42)], 260), z: cl(880 / (d + 210), 1.3, 2), r: -.07 }, a, b); })();      // the king and the piece that gives mate
-const SHOTS = [{ at: -9, p: near(KING, 300), z: 2.05, r: -.085 }, { at: T.ask, p: [0, 0], z: 1.06, r: .012 }, ...s.line.map((_, i) => ({ at: T.lands[i], ...(i === N - 1 ? { ...last, z: last.z * .93, r: .05 } : shot(i)) })), { at: T.mate + HIT, ...last }, { at: T.promo, p: [0, 0], z: 1.12, r: .05 }];
+const SHOTS = [{ at: -9, p: near(KING, 300), z: 2.05, r: -.085 }, { at: T.ask, p: [0, 0], z: .965, r: .006 }, ...s.line.map((_, i) => ({ at: T.lands[i], ...(i === N - 1 ? { ...last, z: last.z * .93, r: .05 } : shot(i)) })), { at: T.mate + HIT, ...last }, { at: T.promo, p: [0, 0], z: 1.12, r: .05 }];
 function camera(t) {
   let i = SHOTS.findLastIndex(c => t >= c.at - .3); i = Math.max(0, i); const b = SHOTS[i], a = SHOTS[Math.max(0, i - 1)], k = io(pr(t, b.at - .3, b.at + .06)), age = t - b.at;
   let x = mix(a.p[0], b.p[0], k), y = mix(a.p[1], b.p[1], k), z = mix(a.z, b.z, k), r = mix(a.r, b.r, k);
@@ -49,8 +49,8 @@ function camera(t) {
   z *= 1 + .012 * bass(t); return { x, y, z, r };
 }
 const bass = t => (s.bass[cl(Math.round(t * FPS), 0, s.bass.length - 1)] || 0) / 99;
-const place = (g, c) => { const a = Math.cos(c.r) * c.z, b = Math.sin(c.r) * c.z; g.setTransform(a, b, -b, a, CX - a * c.x + b * c.y, CY - b * c.x - a * c.y); };
-const onScreen = (c, [x, y]) => { const a = Math.cos(c.r) * c.z, b = Math.sin(c.r) * c.z; return [CX + a * (x - c.x) - b * (y - c.y), CY + b * (x - c.x) + a * (y - c.y)]; };
+const place = (g, c) => { const a = Math.cos(c.r) * c.z, b = Math.sin(c.r) * c.z; g.setTransform(a, b, -b, a, BX - a * c.x + b * c.y, CY - b * c.x - a * c.y); };
+const onScreen = (c, [x, y]) => { const a = Math.cos(c.r) * c.z, b = Math.sin(c.r) * c.z; return [BX + a * (x - c.x) - b * (y - c.y), CY + b * (x - c.x) + a * (y - c.y)]; };
 
 // ---------- light sprites ----------
 const [dot, dg] = layer(256, 256); { const g = dg.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); dg.fillStyle = g; dg.fillRect(0, 0, 256, 256); }
@@ -101,12 +101,15 @@ function world(g, t) {
 const fit = (g, text, size, room, font = 'Anton', w = '') => { g.font = `${w} ${size}px ${font}`; const k = g.measureText(text).width; return k > room ? size * room / k : size; };
 function write(text, x, y, size, { col = '#fff', font = 'Anton', w = '', glow = null, a = 1, scale = 1, room = 960, ls = 0, line = 1 } = {}) { if (a <= 0) return; X.save(); X.globalAlpha = cl(a); X.letterSpacing = ls + 'px'; size = fit(X, text, size, room, font, w); X.translate(x, y); X.scale(scale, scale); X.font = `${w} ${size}px ${font}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineJoin = 'round'; X.strokeStyle = 'rgba(5,7,16,.85)'; X.lineWidth = size * .13; if (line) X.strokeText(text, 0, 0); if (glow) { X.shadowColor = css(glow); X.shadowBlur = 42; } X.fillStyle = col; X.fillText(text, 0, 0); X.restore(); }
 const slam = (t, at, d = .22) => { const k = pr(t, at, at + d); return { scale: 1 + .9 * Math.pow(1 - k, 3), a: pr(t, at, at + .07) }; };
-function bar(t, a) {                                                     // who is winning, at the left edge
-  const i = s.line.findLastIndex((_, n) => t >= T.lands[n]), k = i < 0 ? 0 : out(pr(t, T.drop, T.drop + .45)), x = 30, y = 560, h = 740, w = 40, mine = mix(.5 + .03 * Math.sin(t * 3), 1, k), white = s.side === 'w' ? mine : 1 - mine;
-  X.save(); X.globalAlpha = a; X.shadowColor = 'rgba(0,0,0,.6)'; X.shadowBlur = 18; X.fillStyle = '#15171f'; X.beginPath(); X.roundRect(x, y, w, h, 20); X.fill(); X.shadowBlur = 0; X.clip(); const top = s.side === 'w'; X.fillStyle = '#f4f2ec'; top ? X.fillRect(x, y + h * (1 - white), w, h) : X.fillRect(x, y, w, h * white); X.restore();
-  X.save(); X.globalAlpha = a; X.font = '700 25px Inter'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = i < 0 ? '#8d93a6' : s.side === 'w' ? '#15171f' : '#f4f2ec'; X.fillText(i < 0 ? '?' : i === N - 1 ? '#' : 'M' + Math.max(1, s.n - Math.floor(i / 2) - 1), x + w / 2, y + h - 24); X.restore();
+// The prediction bar at the left edge: the chance to win at first sight (s.first), and after the drop the moves that are left to mate.
+function bar(t, a) {
+  if (a <= 0) return; const i = s.line.findLastIndex((_, n) => t >= T.lands[n]), x = 20, y = 565, w = 52, h = 815, r = 25, c = glowAt(t), kick = i < 0 ? 0 : Math.exp(-(t - T.lands[i]) * 6);
+  const wait = s.first + .012 * Math.sin(t * 2.3) + .01 * bass(t), share = i < 0 ? wait : mix(s.first, 1, back(pr(t, T.drop, T.drop + .4))), cut = y + h * (1 - cl(share)), [mine, other] = s.side === 'w' ? ['#f6f4ee', '#11141d'] : ['#11141d', '#f6f4ee'];      // the side to move fills it from below
+  X.save(); X.globalAlpha = a; X.shadowColor = css(c, .95); X.shadowBlur = 20 + 45 * kick; X.fillStyle = other; X.beginPath(); X.roundRect(x, y, w, h, r); X.fill(); X.shadowBlur = 0; X.save(); X.clip(); X.fillStyle = mine; X.fillRect(x, cut, w, y + h - cut); X.fillStyle = css(c); X.fillRect(x, cut - 4, w, 8); X.restore(); X.strokeStyle = css(blend(c, [255, 255, 255], .25 + .6 * kick)); X.lineWidth = 4; X.stroke();
+  const say = (text, yy, col, size = 30) => { X.font = `700 ${size}px Inter`; X.fillStyle = col; X.fillText(text, x + w / 2, yy); }; X.textAlign = 'center'; X.textBaseline = 'middle'; const left = s.n - Math.floor(i / 2) - 1, pc = Math.round(s.first * 100);
+  if (i < 0) { say(100 - pc, y + 32, mine); say(pc, y + h - 30, other); } else say(i === N - 1 ? '#' : 'M' + Math.max(1, left), y + h - 32, other, 32 + 7 * kick);
+  X.restore();
 }
-function visualizer(t, a, look = t) { const row = s.bars[cl(Math.round(t * FPS), 0, s.bars.length - 1)], n = row.length, w = 15, gap = (W - 110 - n * w) / (n - 1), c = glowAt(look); X.save(); X.globalAlpha = a; X.shadowColor = css(c); X.shadowBlur = 16; X.fillStyle = css(blend(c, [255, 255, 255], .72)); X.beginPath(); for (let i = 0; i < n; i++) { const h = Math.max(w, row[i] / 99 * 150), x = 55 + i * (w + gap); X.roundRect(x, 1530 - h, w, h, w / 2); } X.fill(); X.restore(); }
 
 function hook(t) {
   const a = 1 - pr(t, T.ask - .22, T.ask - .05), one = slam(t, -.3), two = slam(t, -.12); write('THIS KING HAS', CX, 300, 128, { ...one, a: one.a * a }); write(`${s.n} MOVES TO LIVE`, CX, 462, 156, { room: 900, ...two, a: two.a * a, col: '#ff5a4d', glow: [255, 40, 30], scale: two.scale * (1 + .03 * bass(t)) });
@@ -115,7 +118,7 @@ function ask(t) {
   const a = pr(t, T.ask - .05, T.ask + .12) * (1 - pr(t, T.drop - .14, T.drop)); if (a <= 0) return; const c = MOOD.quiz[2], k = slam(t, T.ask);
   write(`${s.sideName.toUpperCase()} TO MOVE`, CX, 185, 76, { a, col: css(blend(c, [255, 255, 255], .4)), ls: 4 }); write(`FIND MATE IN ${s.n}`, CX, 305, 138, { ...k, a: k.a * a });
   const left = (T.drop - t) / HIT, n = Math.ceil(left), age = (n - left) * HIT; if (n < 1 || n > 4) return;     // four beats to think
-  const last = n === 1 ? [255, 90, 77] : c; write(String(n), CX, CY, 620, { line: 0, a: .85 * Math.exp(-age * 3.6) * pr(age, 0, .04), scale: .86 + .3 * Math.exp(-age * 7), col: css(blend(last, [255, 255, 255], n === 1 ? .25 : .8)) });
+  const last = n === 1 ? [255, 90, 77] : c; write(String(n), BX, CY, 620, { line: 0, a: .85 * Math.exp(-age * 3.6) * pr(age, 0, .04), scale: .86 + .3 * Math.exp(-age * 7), col: css(blend(last, [255, 255, 255], n === 1 ? .25 : .8)) });
 }
 function fuse(g, t) { if (t < T.ask || t > T.drop) return; const e = 4 * Q + 13, k = cl((T.drop - t) / (4 * HIT)), c = T.drop - t < HIT ? [255, 90, 77] : MOOD.quiz[2]; g.save(); g.lineWidth = 12; g.lineCap = 'round'; g.strokeStyle = css(c); g.shadowColor = css(c); g.shadowBlur = 26; g.setLineDash([8 * e * k, 8 * e]); g.beginPath(); g.moveTo(-e, -e); g.lineTo(e, -e); g.lineTo(e, e); g.lineTo(-e, e); g.closePath(); if (k > .002) g.stroke(); g.restore(); }
 function moves(t) {
@@ -144,8 +147,7 @@ window.draw = f => {
   X.save(); X.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const x = 60 + i * 192, an = .3 * Math.sin(t * (.5 + .13 * i) + i * 1.7) + (540 - x) / 2600, L = 1500, w = 150 + 60 * rnd(i), al = (quiet ? .05 : .08 + .07 * bass(t)) + .26 * hit, x2 = x + Math.sin(an) * L, y2 = Math.cos(an) * L, g = X.createLinearGradient(x, -40, x2, y2); g.addColorStop(0, css(blend(glow, [255, 255, 255], .5), al)); g.addColorStop(1, css(glow, 0)); X.fillStyle = g; X.beginPath(); X.moveTo(x - 10, -40); X.lineTo(x + 10, -40); X.lineTo(x2 + w, y2); X.lineTo(x2 - w, y2); X.fill(); } X.restore();
   X.drawImage(vig, 0, 0, W, H);
   X.save(); X.globalCompositeOperation = 'lighter'; const dust = tint(bok, blend(glow, [255, 255, 255], .6)), push = T.lands.reduce((m, h) => t >= h ? m + 60 * out((t - h) / .9) : m, 0); for (let i = 0; i < 74; i++) { const z = .35 + rnd(i * 2.1) * 1.1, big = rnd(i * 5.3) > .86, r = (big ? 16 + 22 * rnd(i) : 2 + 5 * rnd(i * 3)) * z, sp = 24 + 60 * rnd(i * 7); let y = (rnd(i * 11) * 2000 - (t + 3) * sp - push * z) % 2000; if (y < 0) y += 2000; const x = rnd(i * 13) * W + 26 * Math.sin(t * (.6 + rnd(i)) + i), loopFade = 1; X.globalAlpha = (big ? .2 : .75) * (.45 + .55 * Math.sin(t * 2 + i * 2) ** 2) * loopFade; X.drawImage(dust, x - r, y - 40 - r, 2 * r, 2 * r); } X.restore();
-  // the advantage bar comes with the answer: before that it would cover the edge of the board
-  const show = pr(real, T.drop - .05, T.drop + .2) * (1 - pr(real, T.promo - .15, T.promo)); if (show > 0) bar(t, show);  visualizer(real, 1, t);
+  bar(t, again ? 1 : 1 - pr(real, T.promo - .15, T.promo));
   if (t < T.ask) hook(t); ask(t); moves(t); if (!again) promo(real);
   const flash = (t >= T.drop && t < T.drop + .3 ? .55 * Math.exp(-(t - T.drop) * 16) : 0) + (t >= T.mate && t < T.mate + .3 ? .4 * Math.exp(-(t - T.mate) * 15) : 0) + (real > END - .5 && real < END - .1 ? .9 * Math.exp(-Math.abs(real - END + .36) * 22) : 0); if (flash > .01) { X.fillStyle = `rgba(255,255,255,${cl(flash)})`; X.fillRect(0, 0, W, H); }
   return canvas.toDataURL('image/jpeg', .93);
