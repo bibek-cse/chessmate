@@ -209,3 +209,13 @@ test('two in five Shorts get another track, the tracks take turns, and each Shor
     if (t.story) { const s = retime({ beat: BEAT, t: {}, yt: { description: 'a\n\n#chess' } }, t); assert.ok(s.beat.total <= 35 * 30 && s.beat.more > BEAT.why + 60 && s.yt.description.includes(t.credit)); }
   }
 });
+
+test('the daily edit lands every move on a beat and ends on a whole bar', async () => {
+  const { beats, captions, BAR, HIT } = await import('../reels/edit.mjs');
+  for (const n of [2, 3, 4]) {
+    const line = Array.from({ length: 2 * n - 1 }, (_, i) => ({ piece: i ? 'r' : 'q', san: i === 2 * n - 2 ? 'Re8#' : 'Re1+', legal: 1, cap: false })), t = beats({ line });
+    assert.ok(t.lands.every((x, i) => Math.abs((x - t.drop) / HIT - i) < 1e-9) && Math.abs(t.drop - 3 * BAR) < 1e-9);
+    assert.ok(Math.abs(t.end / BAR - Math.round(t.end / BAR)) < 1e-9 && t.end > 15 && t.end < 25 && t.promo - t.mate > 1.5 * HIT, JSON.stringify(t));
+    const c = captions({ line, sac: true, otherName: 'Black' }); assert.equal(c[0].big, 'QUEEN SACRIFICE'); assert.equal(c.at(-1).big, 'CHECKMATE');
+  }
+});
