@@ -1,13 +1,15 @@
 """Narration, timing, music and effects of a 16:9 lesson.
     python3 reels/lesson_audio.py out/story.json out/music.wav
 Speaks every line of the plan, writes the timing and the chapters back into story.json, then mixes voice, music and effects.
-The voice is Kokoro (Apache 2.0). The model is downloaded once; set KOKORO_DIR to keep it somewhere else.
+Diya's voice is Kokoro (Apache 2.0). The model is downloaded once; set KOKORO_DIR to keep it somewhere else.
+With the VOICE_REFERENCE secret, the owner's own voice takes turns with hers (voice/own.py).
 Music follows "music" in config.json: memory-reboot uses the supplied clip, anything else the original score below."""
 import json, os, subprocess, sys, urllib.request
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
+from voice import own as mine          # takes the sample out of the environment
 
 HERE, SR = Path(__file__).resolve().parent, 48000
 VOICE, SPEED = "bf_emma", .93
@@ -39,10 +41,10 @@ def narrator():
     return say
 
 
-def timing(story, say):
-    """Each line starts when the one before has been spoken."""
+def timing(story, say, own=()):
+    """Each line starts when the one before has been spoken. own: {event number: sound} of the lines the owner reads."""
     t, voices = (.15 if story["events"][0].get("p", {}).get("hook") else .4), []
-    for e in story["events"]:
+    for i, e in enumerate(story["events"]):
         t += e.pop("lead", 0) or 0
         e["t"] = round(t, 3)
         if "count" in e:
@@ -50,8 +52,8 @@ def timing(story, say):
         elif "wait" in e:                                  # a quick move without words
             t += e["wait"]
         else:
-            a, wait = say(e["say"]), .25 if "mv" in e else .05
-            voices.append((t+wait, a))
+            a, wait = own[i] if i in own else say(e["say"]), .25 if "mv" in e else .05
+            voices.append((t+wait, a, i))
             t += wait + len(a)/SR + .3
         t += e.pop("after", 0) or 0
     story["loops"] = bool(story["events"][-1].get("loop"))
@@ -129,10 +131,10 @@ def effects(events, n):
 
 
 def main(plan, out):
-    story = json.loads(Path(plan).read_text()); voices = timing(story, narrator()); ev = story["events"]
+    story = json.loads(Path(plan).read_text()); own = mine.cast(story); voices = mine.match(timing(story, narrator(), own), own); ev = story["events"]
     n = round(story["t"]["total"]/story["fps"]*SR)
     voice = np.zeros(n)
-    for t, a in voices:
+    for t, a, _ in voices:
         i = int(t*SR); voice[i:i+len(a)] += a[:max(0, n-i)]
     clip, want = HERE/"music"/"memory-reboot.ogg", json.loads((HERE/"config.json").read_text())["music"]
     reveal = next(b["t"]+.55 for a, b in zip(ev, ev[1:]) if a.get("hero"))
@@ -153,9 +155,10 @@ def main(plan, out):
     wavfile.write(out, SR, (np.tanh(mix*.6)*31000).astype(np.int16))
     marks = [(0 if i == 0 else int(e["t"]), e["ch"]) for i, e in enumerate(e for e in ev if "ch" in e)]
     marks = [m for i, m in enumerate(marks) if i == 0 or m[0]-marks[i-1][0] >= 10]      # YouTube ignores chapters under ten seconds
-    story["yt"]["description"] = story["yt"]["description"].replace("{chapters}", "\n".join(f"{t//60}:{t%60:02d} {c}" for t, c in marks)).replace("{music}", credit)
+    story["yt"]["description"] = story["yt"]["description"].replace("{chapters}", "\n".join(f"{t//60}:{t%60:02d} {c}" for t, c in marks)).replace("{music}", f"Voice by {mine.credit(own, len(voices))}.\n{credit}")
+    story["own_voice"] = len(own)
     Path(plan).write_text(json.dumps(story, ensure_ascii=False, indent=1))
-    print(f"{n/SR:.0f} s, {len(voices)} lines, music: {story['music']}")
+    print(f"{n/SR:.0f} s, {len(voices)} lines, {len(own)} in the owner's voice, music: {story['music']}")
 
 
 if __name__ == "__main__":

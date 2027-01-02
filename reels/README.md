@@ -37,7 +37,7 @@ Each lesson teaches one tactic from `motifs.mjs` and follows the same steps.
 3. The idea behind the tactic, three signs to spot it and one tip.
 4. A second position with the same tactic as a test, with another 10-second timer.
 
-Lessons rotate through tactics, mating patterns, hidden moves, endgames and openings, and never repeat a position. Stockfish checks that the answer wins and that the two other moves do not. Narration: Kokoro, voice Emma. Every lesson gets its own title, chapters, tags and thumbnail. YouTube only accepts custom thumbnails after you verify a phone number at [youtube.com/verify](https://www.youtube.com/verify).
+Lessons rotate through tactics, mating patterns, hidden moves, endgames and openings, and never repeat a position. Stockfish checks that the answer wins and that the two other moves do not. Narration: Diya (Kokoro, voice Emma), taking turns with [your own voice](voice/README.md). Every lesson gets its own title, chapters, tags and thumbnail. YouTube only accepts custom thumbnails after you verify a phone number at [youtube.com/verify](https://www.youtube.com/verify).
 
 - **Make one now:** [Chess reel](https://github.com/bibek-cse/chessmate/actions/workflows/reels.yml) → Run workflow, and type `any` or a tactic such as `fork` under *lesson*.
 - **On a computer:** `mkdir -p out && echo '[]' > out/log.json`, then `node reels/lesson.mjs out/story.json out/log.json fork`, `python3 reels/lesson_audio.py out/story.json out/music.wav`, `node reels/render.mjs out/story.json out/lesson.mp4 out/music.wav` and `python3 reels/check.py out/story.json out/lesson.mp4` (needs `pip install kokoro-onnx numpy scipy`).
@@ -57,6 +57,7 @@ From then on it runs by itself. GitHub skips many scheduled runs, so the job ask
 | Setting | Meaning |
 |---|---|
 | `per_day` | Videos a day, Shorts and longer ones together: `[7, 12]` picks a random number between the two each day, never the same one twice in a row. 12 is the most. `python3 reels/youtube.py count` lists the next two weeks |
+| `my_voice` | Your own voice in the longer videos: `mode` is `mix` (turns with Diya), `solo` or `off`. See [voice/README.md](voice/README.md) |
 | `minutes_apart` | The shortest time between two reels |
 | `visibility` | `public` (goes live at its scheduled time), `unlisted` or `private` |
 | `release_windows_utc` | The publishing day starts at 06:00 IST and ends just before the next 06:00 IST. Scheduled public times count toward that day, including releases queued earlier. Retries fill remaining slots only. |
