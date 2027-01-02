@@ -52,7 +52,10 @@ export async function make(used = [], wanted = '') {
     for (const p of rows) {
       const s = await plan(fish, p); if (!s || !wanted && !s.sac) continue;
       const row = s.fen.split(' ')[0].split('/')[8 - s.line[0].to[1]].replace(/\d/g, d => '.'.repeat(d)), on = row['abcdefgh'.indexOf(s.line[0].to[0])];
-      s.took = on === '.' ? null : on.toLowerCase(); return dress(s, used.length);
+      s.took = on === '.' ? null : on.toLowerCase();
+      // the prediction bar before the answer: what the engine thinks after one glance (depth 1), as a chance to win
+      const look = await fish.go(s.fen, '', 1); s.first = Math.min(.95, Math.max(.05, look?.cp === undefined ? .5 : 1 / (1 + Math.exp(-.00368208 * look.cp))));
+      return dress(s, used.length);
     }
   } finally { fish.quit(); }
   throw Error('No unused puzzle is left for the daily edit');
